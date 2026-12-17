@@ -126,7 +126,7 @@ function draftClear(){try{localStorage.removeItem(DRAFT_KEY);}catch(e){}document
 let ghState={connected:false,owner:'',repo:'',branch:'main',path:'data.json',token:''};
 function ghGetConfig(){return{owner:localStorage.getItem('pharma_gh_owner')||'',repo:localStorage.getItem('pharma_gh_repo')||'',branch:localStorage.getItem('pharma_gh_branch')||'main',path:localStorage.getItem('pharma_gh_path')||'data.json',token:localStorage.getItem('pharma_gh_token')||''};}
 function ghSetState(c,m){ghState.connected=!!c;const b=document.getElementById('dbBadge');const s=document.getElementById('syncBadge');const st=document.getElementById('ghStatus');if(b){b.textContent=c?'GitHub':'محلي';b.classList.toggle('off',!c);}if(s)s.style.display=c?'inline-block':'none';if(st)st.textContent=m||'';adminRefreshInfo();}
-function ghHuman(code){if(code==='FETCH_BLOCKED')return 'المتصفح لم يستطع الوصول إلى api.github.com. جرّب Chrome، أو عطّل مانع الإعلانات، أو جرّب من هاتف على 4G.';if(code==='TIMEOUT')return 'انتهت مهلة الاتصال (30 ثانية). أعد المحاولة.';if(code==='HTTP_401_KEY')return 'التوكن مرفوض (401). انسخ التوكن كاملا، وتأكد أنه لم ينتهِ.';if(code==='HTTP_403_PERM')return 'التوكن صحيح لكن بلا صلاحية على هذا المستودع (403). تأكد أن التوكن على المستودع الخاص فقط، وأن صلاحية Contents هي Read and write.';if(code==='HTTP_404_REPO')return 'المستودع غير موجود (404). تأكد من اسم الحساب واسم المستودع، وأنه Private موجود.';if(code==='HTTP_404_FILE')return 'ملف البيانات غير موجود بعد — سيُنشأ عند أول دفع.';if(code==='HTTP_409_SHA')return 'تعارض في الحفظ (409). حدّث من GitHub أولا ثم أعد المحاولة.';if(code&&code.startsWith('HTTP_'))return 'خطأ HTTP '+code.slice(5)+' من GitHub.';return code||'خطأ غير معروف';}
+function ghHuman(code){if(code==='FETCH_BLOCKED')return 'المتصفح لم يستطع الوصول إلى api.github.com. جرّب Chrome، أو عطّل مانع الإعلانات، أو جرّب من هاتف على 4G.';if(code==='TIMEOUT')return 'انتهت مهلة الاتصال. أعد المحاولة.';if(code==='HTTP_401_KEY')return 'التوكن مرفوض (401). انسخ التوكن كاملا، وتأكد أنه لم ينتهِ.';if(code==='HTTP_403_PERM')return 'التوكن صحيح لكن بلا صلاحية على هذا المستودع (403). تأكد أن التوكن على المستودع الخاص فقط، وأن صلاحية Contents هي Read and write.';if(code==='HTTP_404_REPO')return 'المستودع غير موجود (404). تأكد من اسم الحساب واسم المستودع، وأنه Private موجود.';if(code==='HTTP_404_FILE')return 'ملف البيانات غير موجود بعد — سيُنشأ عند أول دفع.';if(code==='HTTP_409_SHA')return 'تعارض حفظ متكرر مع جهاز آخر (409). انتظر قليلا ثم أعد المحاولة.';if(code&&code.startsWith('HTTP_'))return 'خطأ HTTP '+code.slice(5)+' من GitHub.';return code||'خطأ غير معروف';}
 function ghStatusToCode(s,ctx){if(s===401)return 'HTTP_401_KEY';if(s===403)return 'HTTP_403_PERM';if(s===404)return ctx==='repo'?'HTTP_404_REPO':'HTTP_404_FILE';if(s===409)return 'HTTP_409_SHA';if(s>=500)return 'HTTP_5XX';return 'HTTP_'+s;}
 /* ترميز وفك ترميز Base64 مع العربية — GitHub يطلب المحتوى Base64 */
 function ghB64Encode(str){const bytes=new TextEncoder().encode(str);let bin='';const chunk=0x8000;for(let i=0;i<bytes.length;i+=chunk){bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+chunk));}return btoa(bin);}
@@ -263,17 +263,30 @@ function syncMergeRemote(remote){
   return changed;
 }
 let syncPushQueued=false;
-/* دفع البيانات: نجلب أحدث نسخة وندمجها أولا ثم نكتب، وإن حدث تعديل أثناء الدفع نعيد الدفع بعده حتى لا يضيع */
+/* دفع البيانات: نجلب أحدث نسخة وندمجها أولا ثم نكتب.
+   إن حفظ جهاز آخر بين جلبنا وكتابتنا رفض GitHub كتابتنا برقم 409 حماية للبيانات،
+   فنعيد الجلب والدمج والكتابة بصمت حتى عشر مرات، ولا نظهر إلا النتيجة النهائية: نجاح العملية أو فشلها بعد كل المحاولات.
+   وإن حدث تعديل أثناء الدفع نعيد الدفع بعده حتى لا يضيع */
 async function syncPush(){
   if(!ghState.connected)return;
   if(syncPushing){syncPushQueued=true;return;}
   syncPushing=true;syncNeedsPush=true;
   try{
-    let sha=null;
-    try{const f=await ghGetFile();if(f.exists){sha=f.sha;syncMergeRemote(f.data);}}
-    catch(e){if(e.message==='HTTP_404_REPO'||e.message==='HTTP_401_KEY'||e.message==='HTTP_403_PERM')throw e;}
-    const jsonText=JSON.stringify({contacts:DB.contacts,invoices:DB.invoices,receipts:DB.receipts,confirmed:DB.confirmed,deleted:DB.deleted||[],updated_at:new Date().toISOString()});
-    await ghPutFile(sha,jsonText);syncNeedsPush=false;
+    for(let attempt=1;attempt<=10;attempt++){
+      try{
+        let sha=null;
+        try{const f=await ghGetFile();if(f.exists){sha=f.sha;syncMergeRemote(f.data);}}
+        catch(e){if(e.message==='HTTP_404_REPO'||e.message==='HTTP_401_KEY'||e.message==='HTTP_403_PERM')throw e;}
+        const jsonText=JSON.stringify({contacts:DB.contacts,invoices:DB.invoices,receipts:DB.receipts,confirmed:DB.confirmed,deleted:DB.deleted||[],updated_at:new Date().toISOString()});
+        await ghPutFile(sha,jsonText);syncNeedsPush=false;break;
+      }catch(e){
+        if(e.message==='HTTP_409_SHA'&&attempt<10){
+          await new Promise(r=>setTimeout(r,Math.min(attempt*700,3500)+Math.random()*700));
+          continue;
+        }
+        throw e;
+      }
+    }
   }catch(e){try{utilToast('فشلت المزامنة: '+ghHuman(e.message));}catch(_){}}
   finally{
     syncPushing=false;
@@ -282,18 +295,20 @@ async function syncPush(){
 }
 /* سحب البيانات: فحص خفيف أولا، فإن تغير الملف دمجنا ورسمنا فورا بلا تحديث صفحة، وإن عندنا حذف أو تعديل لم يصل دفعناه */
 async function syncPull(){
-  if(!ghState.connected||syncPulling||syncPushing)return;
+  if(!ghState.connected)return false;
+  if(syncPulling||syncPushing)return true;
   syncPulling=true;
   try{
     const f=await ghGetFile(true);
-    if(!f.exists){if(DB.contacts.length||DB.invoices.length)await syncPush();return;}
-    const remoteData=(f.data&&typeof f.data==='object')?f.data:{};
+    if(!f.exists){if(DB.contacts.length||DB.invoices.length)await syncPush();return true;}
+    const remoteData=(f.data&&typeof f.data==='object')?f.data:[STRIPPED]
     const remoteDeleted=new Set((Array.isArray(remoteData.deleted)?remoteData.deleted:[]).map(d=>d.kind+':'+String(d.key)));
     const localDeletedAhead=(DB.deleted||[]).some(d=>!remoteDeleted.has(d.kind+':'+String(d.key)));
-    if(f.unchanged&&!localDeletedAhead&&!syncNeedsPush)return;
+    if(f.unchanged&&!localDeletedAhead&&!syncNeedsPush)return true;
     syncMergeRemote(remoteData);
     if(localDeletedAhead||syncNeedsPush)await syncPush();
-  }catch(e){}
+    return true;
+  }catch(e){return false;}
   finally{syncPulling=false;}
 }
 let syncListenersReady=false;
@@ -308,7 +323,8 @@ function syncStartPolling(){
   if(syncTimer)return;
   syncTimer=setInterval(()=>{if(ghState.connected&&navigator.onLine!==false&&document.visibilityState!=='hidden')syncPull();},5000);
 }
-function syncPullManual(){if(!ghState.connected){utilToast('ليس متصلا بـ GitHub');return;}syncPull();utilToast('جارٍ التحديث من GitHub');}
+/* تحديث يدوي: لا رسالة أثناء العمل، بل نجاح أو فشل في النهاية فقط */
+async function syncPullManual(){if(!ghState.connected){utilToast('فشل التحديث: ليس متصلا بـ GitHub');return;}const ok=await syncPull();utilToast(ok?'تم التحديث من GitHub':'فشل التحديث من GitHub');}
 /* ---------- contacts_ ---------- */
 let contactsEditingPhone=null;
 /* بدء تعديل صيدلية: نملأ خانتي الاسم والهاتف الحاليتين بقيمها، ويتحول زر الإضافة إلى حفظ التعديل */
@@ -367,7 +383,7 @@ function contactsDelete(phone){
   if(contactsEditingPhone===phone)contactsCancelEdit();
   syncMarkDeleted('contact',phone);
   DB.contacts=DB.contacts.filter(c=>c.phone_cleaned!==phone);
-  dbSave();uiRenderAll();syncPush();
+  dbSave();uiRenderAll();syncPush();utilToast('تم حذف الصيدلية');
 }
 /* ---------- invoices_ ---------- */
 function invoicesScore(inv,amount,receiptDate,phonePharmacy){if(inv.date&&inv.date>receiptDate)return -999;let s=0;if(phonePharmacy&&inv.pharmacy_name===phonePharmacy)s+=100;const diff=Math.abs(Number(inv.amount)-Number(amount));const tol=Math.max(500,Number(inv.amount)*0.02);if(diff===0)s+=100;else if(diff<=tol)s+=80-Math.round((diff/tol)*20);else if(diff<=Number(inv.amount)*0.05)s+=40;else if(diff<=Number(inv.amount)*0.10)s+=10;else s-=20;const dd=inv.date?utilDays(inv.date,receiptDate):999;if(dd===0)s+=50;else if(dd===1)s+=45;else if(dd===2)s+=40;else if(dd>=3&&dd<=7)s+=20;else if(dd>7)s+=5;if(inv.paid)s-=200;return s;}
@@ -381,7 +397,16 @@ function receiptConfirm(id,ok){const rec=DB.receipts.find(r=>r.id===id);if(!rec)
 function receiptDelete(id){syncMarkDeleted('receipt',id);DB.receipts=DB.receipts.filter(r=>r.id!==id);dbSave();uiRenderAll();syncPush();}
 function receiptPick(receiptId,invoiceId){const rec=DB.receipts.find(r=>r.id===receiptId);if(!rec)return;const inv=DB.invoices.find(i=>String(i.id)===String(invoiceId));if(!inv)return;rec.invoice_id=inv.id;rec.pharmacy_name=inv.pharmacy_name;rec.explanation='اختيار يدوي: "'+inv.pharmacy_name+'" — فاتورة '+inv.id+'.';rec.updated_at=new Date().toISOString();dbSave();uiRenderAll();syncPush();utilToast('تم اختيار المرشح');}
 /* ---------- live_ : البحث الحي — بالهاتف فقط أو بالمبلغ فقط أو بهما ---------- */
-function liveRender(){const amt=Number(document.getElementById('rAmount').value||0);const ph=(document.getElementById('rPhone').value||'').trim();const lb=document.getElementById('liveBox');if(!lb)return;let htmlOut='';if(ph){const pc=utilCleanPhone(ph);const cont=DB.contacts.find(c=>c.phone_cleaned===pc);if(cont){htmlOut+='<p class="muted">الهاتف مسجل: <b>'+utilEsc(cont.pharmacy_name)+'</b> — فواتيره المفتوحة: <b>'+DB.invoices.filter(i=>!i.paid&&i.pharmacy_name===cont.pharmacy_name).length+'</b></p>';}else{htmlOut+='<p class="muted">الهاتف '+utilEsc(pc)+' غير مسجل — سيتم البحث بالمبلغ فقط.</p>';}}if(amt>0){const pc=ph?utilCleanPhone(ph):'';const cont=pc?DB.contacts.find(c=>c.phone_cleaned===pc):null;const pp=cont?cont.pharmacy_name:'';const best=invoicesBest(amt,document.getElementById('rDate').value||utilToday(),pp);if(best.length)htmlOut+='<p class="muted">مرشحات حية بالمبلغ:</p><ul>'+best.map(b=>'<li>'+utilEsc(b.inv.pharmacy_name)+' — '+utilEsc(b.inv.id)+' — '+Number(b.inv.amount).toLocaleString()+' — نقاط '+b.score+'</li>').join('')+'</ul>';else htmlOut+='<p class="muted">لا مرشح حي بالمبلغ.</p>';}else if(ph){const pc=utilCleanPhone(ph);const cont=DB.contacts.find(c=>c.phone_cleaned===pc);if(cont){const open=DB.invoices.filter(i=>!i.paid&&i.pharmacy_name===cont.pharmacy_name).slice(0,5);if(open.length)htmlOut+='<p class="muted">فواتير مفتوحة لهذه الصيدلية:</p><ul>'+open.map(i=>'<li>'+utilEsc(i.id)+' — '+Number(i.amount).toLocaleString()+' — '+utilEsc(i.date)+'</li>').join('')+'</ul>';else htmlOut+='<p class="muted">لا فواتير مفتوحة لهذه الصيدلية.</p>';}}lb.innerHTML=htmlOut;}
+/* نص المرشح حسب سبب مجيئه: إن جاء بسبب رقم الهاتف نعرض المبلغ والهاتف، وإن جاء بسبب المبلغ نعرض المبلغ والتاريخ.
+   نبقي اسم الصيدلية للتمييز بين المرشحين، ورقم الفاتورة يبقى في سطر الإيصال الرئيسي للمراجعة */
+function candidateLabel(receipt,candidate){
+  const phoneContact=receipt&&receipt.phone_cleaned?DB.contacts.find(c=>c.phone_cleaned===receipt.phone_cleaned):null;
+  const byPhone=!!(phoneContact&&candidate.pharmacy_name===phoneContact.pharmacy_name);
+  const amount=Number(candidate.amount||0).toLocaleString();
+  const tail=byPhone?utilEsc(receipt.phone_cleaned):utilEsc(candidate.date||'—');
+  return utilEsc(candidate.pharmacy_name||'—')+' • '+amount+' • '+tail;
+}
+function liveRender(){const amt=Number(document.getElementById('rAmount').value||0);const ph=(document.getElementById('rPhone').value||'').trim();const lb=document.getElementById('liveBox');if(!lb)return;let htmlOut='';if(ph){const pc=utilCleanPhone(ph);const cont=DB.contacts.find(c=>c.phone_cleaned===pc);if(cont){htmlOut+='<p class="muted">الهاتف مسجل: <b>'+utilEsc(cont.pharmacy_name)+'</b> — فواتيره المفتوحة: <b>'+DB.invoices.filter(i=>!i.paid&&i.pharmacy_name===cont.pharmacy_name).length+'</b></p>';}else{htmlOut+='<p class="muted">الهاتف '+utilEsc(pc)+' غير مسجل — سيتم البحث بالمبلغ فقط.</p>';}}if(amt>0){const pc=ph?utilCleanPhone(ph):'';const cont=pc?DB.contacts.find(c=>c.phone_cleaned===pc):null;const pp=cont?cont.pharmacy_name:'';const best=invoicesBest(amt,document.getElementById('rDate').value||utilToday(),pp);if(best.length)htmlOut+='<p class="muted">مرشحات حية بالمبلغ:</p><ul>'+best.map(b=>'<li>'+candidateLabel({phone_cleaned:(pp&&b.inv.pharmacy_name===pp)?pc:''},b.inv)+'</li>').join('')+'</ul>';else htmlOut+='<p class="muted">لا مرشح حي بالمبلغ.</p>';}else if(ph){const pc=utilCleanPhone(ph);const cont=DB.contacts.find(c=>c.phone_cleaned===pc);if(cont){const open=DB.invoices.filter(i=>!i.paid&&i.pharmacy_name===cont.pharmacy_name).slice(0,5);if(open.length)htmlOut+='<p class="muted">فواتير مفتوحة لهذه الصيدلية:</p><ul>'+open.map(i=>'<li>'+candidateLabel({phone_cleaned:pc},i)+'</li>').join('')+'</ul>';else htmlOut+='<p class="muted">لا فواتير مفتوحة لهذه الصيدلية.</p>';}}lb.innerHTML=htmlOut;}
 /* ---------- ui_ : العرض فقط ---------- */
 function uiToggleSidebar(){document.getElementById('sidebar').classList.toggle('open');document.getElementById('overlay').classList.toggle('show');}
 function uiCloseSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('overlay').classList.remove('show');}
@@ -409,7 +434,7 @@ function uiRenderAll(){
   if(activeView==='view-receipt'){
     const rl=document.getElementById('receiptsList');
     if(!DB.receipts.length)rl.innerHTML='<p class="muted">لا إيصالات معلقة.</p>';
-    else rl.innerHTML=DB.receipts.map((r,idx)=>'<div class="cand" data-receipt-idx="'+idx+'"><div><b>'+utilEsc(r.date)+'</b> • '+Number(r.amount).toLocaleString()+' MRU • '+utilEsc(r.pharmacy_name||'—')+' • فاتورة '+utilEsc(r.invoice_id||'—')+'<br><span class="muted">'+utilEsc(r.explanation||'')+'</span>'+((r.candidates&&r.candidates.length>1)?'<br><span class="muted">مرشحات أخرى: </span>'+r.candidates.slice(1,4).map(c=>'<button class="btn-outline" style="padding:4px 8px;font-size:12px" onclick="receiptPick(\''+r.id+'\',\''+utilEsc(c.id)+'\')">'+utilEsc(c.pharmacy_name)+' • '+utilEsc(c.id)+'</button>').join(' '):'')+'</div><div><button class="btn-green" onclick="receiptConfirm(\''+r.id+'\',true)">OK</button> <button class="btn-red" onclick="receiptConfirm(\''+r.id+'\',false)">NO</button></div></div>').join('');
+    else rl.innerHTML=DB.receipts.map((r,idx)=>'<div class="cand" data-receipt-idx="'+idx+'"><div><b>'+utilEsc(r.date)+'</b> • '+Number(r.amount).toLocaleString()+' MRU • '+utilEsc(r.pharmacy_name||'—')+' • فاتورة '+utilEsc(r.invoice_id||'—')+'<br><span class="muted">'+utilEsc(r.explanation||'')+'</span>'+((r.candidates&&r.candidates.length>1)?'<br><span class="muted">مرشحات أخرى: </span>'+r.candidates.slice(1,4).map(c=>'<button class="btn-outline" style="padding:4px 8px;font-size:12px" onclick="receiptPick(\''+r.id+'\',\''+utilEsc(c.id)+'\')">'+candidateLabel(r,c)+'</button>').join(' '):'')+'</div><div><button class="btn-green" onclick="receiptConfirm(\''+r.id+'\',true)">OK</button> <button class="btn-red" onclick="receiptConfirm(\''+r.id+'\',false)">NO</button></div></div>').join('');
     liveRender();
   }
   if(activeView==='view-contacts'){
