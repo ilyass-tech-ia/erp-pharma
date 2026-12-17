@@ -24,6 +24,8 @@ table{width:100%;border-collapse:collapse;font-size:14px;display:block;overflow-
 .muted{color:#777;font-size:13px} .row{display:flex;gap:8px} .row>*{flex:1}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1a1a1a;color:#fff;padding:12px 16px;border-radius:10px;display:none;z-index:50;max-width:92%;text-align:center}
 .cand{border:1px solid #eee;border-radius:8px;padding:8px;margin:6px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.live-cand{display:block;width:100%;text-align:right;margin:6px 0;padding:10px}
+.live-cand:focus{outline:3px solid #0f6b4a;outline-offset:1px;background:#eef7f2;border-color:#0f6b4a}
 @media(max-width:640px){th,td{font-size:13px;padding:6px 4px} header h1{font-size:16px}}
 </style>
 </head>
@@ -53,13 +55,12 @@ table{width:100%;border-collapse:collapse;font-size:14px;display:block;overflow-
 
 <section id="view-receipt" class="view"><div class="card"><h2>إيصال جديد</h2>
 <div class="row"><div><label>التاريخ</label><input id="rDate" type="date" tabindex="1"></div><div><label>المبلغ MRU</label><input id="rAmount" type="number" inputmode="numeric" placeholder="المبلغ" tabindex="2"></div></div>
-<div style="margin-top:10px"><label>الهاتف (اختياري)</label><input id="rPhone" type="tel" placeholder="مثال: 36541234" autocomplete="off" tabindex="3"><p id="cleanPreview" class="muted"></p></div>
+<div style="margin-top:10px"><label>الهاتف (اختياري)</label><input id="rPhone" type="tel" placeholder="مثال: 36541234" autocomplete="off" tabindex="3"><p id="cleanPreview" class="muted"></p><div id="liveBox"></div></div>
 <div><label>رقم الفاتورة (اختياري)</label><input id="rInvoiceId" placeholder="اكتبه إن عرفته" autocomplete="off" tabindex="4"></div>
 <label style="display:block;margin-top:8px"><input type="checkbox" id="rSaveNewInvoice" checked style="width:auto"> إن كان رقم الفاتورة جديدا غير موجود في قاعدة البيانات، أضفه مقفولا عند التأكيد</label>
 <label style="display:block;margin-top:6px"><input type="checkbox" id="rSaveNewPhone" checked style="width:auto"> إن كان الهاتف جديدا غير مسجل، احفظه باسم صيدلية الفاتورة عند التأكيد</label>
 <div class="row" style="margin-top:10px"><button id="receiptSaveBtn" class="btn-green" onclick="receiptAdd(false)" tabindex="5">إضافة</button><button class="btn-outline" onclick="receiptAdd(true)" tabindex="6">بالمبلغ فقط</button><button id="receiptCancelEditBtn" class="btn-outline" style="display:none" onclick="receiptCancelEdit()">إلغاء التعديل</button><button class="btn-outline" onclick="draftClear()" tabindex="7">مسح المسودة</button></div>
-<p class="muted">Tab للتنقل، Enter يضيف، O / 1 يقبل، N / 0 يرفض، الأسهم للتنقل بين الإيصالات، Esc يمسح المسودة.</p>
-<div id="liveBox"></div></div>
+<p class="muted">Tab للتنقل، والاقتراحات تحت الهاتف: قف عليها بـ Tab أو الأسهم واضغط Enter فيذهب الإيصال للمعلق ويبدأ إيصال جديد. O / 1 يقبل، N / 0 يرفض، Esc يمسح المسودة.</p></div>
 <div class="card"><h3>إيصالات معلقة</h3><div id="receiptsList"></div></div></section>
 
 <section id="view-contacts" class="view"><div class="card"><h2>الصيدليات</h2>
@@ -624,9 +625,28 @@ function contactsDelete(phone){
   dbSave();uiRenderAll();syncPush();utilToast('تم حذف الصيدلية');
 }
 /* ---------- invoices_ ---------- */
-function invoicesScore(inv,amount,receiptDate,phonePharmacy){if(inv.date&&inv.date>receiptDate)return -999;let s=0;if(phonePharmacy&&inv.pharmacy_name===phonePharmacy)s+=100;const diff=Math.abs(Number(inv.amount)-Number(amount));const tol=Math.max(500,Number(inv.amount)*0.02);if(diff===0)s+=100;else if(diff<=tol)s+=80-Math.round((diff/tol)*20);else if(diff<=Number(inv.amount)*0.05)s+=40;else if(diff<=Number(inv.amount)*0.10)s+=10;else s-=20;const dd=inv.date?utilDays(inv.date,receiptDate):999;if(dd===0)s+=50;else if(dd===1)s+=45;else if(dd===2)s+=40;else if(dd>=3&&dd<=7)s+=20;else if(dd>7)s+=5;if(inv.paid)s-=200;return s;}
-/* أفضل خمسة مرشحين بمرور واحد على الفواتير، بلا بناء قائمة نقاط لكل فاتورة وترتيبها مع كل حرف يكتبه المستخدم */
-function invoicesBest(amount,receiptDate,phonePharmacy){const best=[];for(const inv of DB.invoices){if(inv.paid||(inv.date&&inv.date>receiptDate))continue;const score=invoicesScore(inv,amount,receiptDate,phonePharmacy);if(score<=0)continue;let pos=best.length;while(pos>0&&best[pos-1].score<score)pos--;if(pos<5){best.splice(pos,0,{inv:inv,score:score});if(best.length>5)best.pop();}}return best;}
+/* ترتيب المرشحين بقرب المبلغ وحده، بلا نقاط وبلا أولوية لقرب التاريخ أبدا:
+   الأقرب مبلغا أولا ولو كان أبعد تاريخا، لأن مبلغا بعيدا لا يجزم به قرب يومه.
+   التاريخ يفصل فقط إن تساوى فرق المبلغ تماما، والفاتورة بعد تاريخ الإيصال لا تقترح أصلا.
+   إن عرف الهاتف صيدليته تقدمت فواتيرها مرتبة بقرب المبلغ، لأن الهوية يقين لا قرب تاريخ.
+   تظهر الأقرب خمسة دائما مع فرق كل واحدة مكتوبا، ليحكم المستخدم بنفسه إن كان الفرق بعيدا */
+function invoicesCandidateBefore(a,b){
+  if(a.byPhone!==b.byPhone)return a.byPhone;
+  if(a.diff!==b.diff)return a.diff<b.diff;
+  return a.dd<b.dd;
+}
+function invoicesBest(amount,receiptDate,phonePharmacy){
+  const best=[];
+  for(const inv of DB.invoices){
+    if(inv.paid||(inv.date&&inv.date>receiptDate))continue;
+    const diff=Math.abs(Number(inv.amount)-Number(amount));
+    const item={inv:inv,diff:diff,dd:inv.date?utilDays(inv.date,receiptDate):9999,byPhone:!!(phonePharmacy&&inv.pharmacy_name===phonePharmacy),score:-diff};
+    let pos=best.length;
+    while(pos>0&&invoicesCandidateBefore(item,best[pos-1]))pos--;
+    if(pos<5){best.splice(pos,0,item);if(best.length>5)best.pop();}
+  }
+  return best;
+}
 function invoicesExportMonth(){const m=document.getElementById('invMonth').value;if(!m){utilToast('اختر الشهر أولا');return;}const rows=DB.invoices.filter(i=>String(i.date||'').startsWith(m));if(!rows.length){utilToast('لا فواتير في هذا الشهر');return;}let csv='invoice_id,pharmacy_name,amount,date,paid\n';rows.forEach(i=>{csv+=String(i.id)+',"'+String(i.pharmacy_name).replace(/"/g,'""')+'",'+i.amount+','+i.date+','+(i.paid?'1':'0')+'\n';});const blob=new Blob(['\ufeff'+csv],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='invoices-'+m+'.csv';a.click();utilToast('تم تصدير '+rows.length+' فاتورة');}
 function invoicesClearMonth(){document.getElementById('invMonth').value='';uiRenderAll();}
 /* ---------- receipt_ ---------- */
@@ -691,6 +711,7 @@ function receiptAdd(skipChoice){
   try{localStorage.removeItem(DRAFT_KEY);}catch(e){}
   receiptCancelEdit();
   uiRenderAll();syncPush();utilToast(toastMsg);
+  const amtEl=document.getElementById('rAmount');if(amtEl)amtEl.focus();
 }
 /* تأكيد إيصال أو رفضه: عند التأكيد تقفل الفاتورة المرتبطة،
    فإن كان رقمها مكتوبا وجديدا غير موجود أضيفت إلى قاعدة البيانات مقفولة بمبلغ الإيصال وتاريخه إن فعل الخيار،
@@ -912,7 +933,11 @@ function candidateLabel(receipt,candidate){
   const tail=byPhone?utilEsc(receipt.phone_cleaned):utilEsc(candidate.date||'—');
   return utilEsc(candidate.pharmacy_name||'—')+' • '+amount+' • '+tail;
 }
-function liveRender(){const amt=Number(document.getElementById('rAmount').value||0);const ph=(document.getElementById('rPhone').value||'').trim();const lb=document.getElementById('liveBox');if(!lb)return;let htmlOut='';const manualId=(document.getElementById('rInvoiceId').value||'').trim();if(manualId){const manualInv=DB.invoices.find(i=>String(i.id)===manualId);if(manualInv)htmlOut+='<p class="muted">الفاتورة '+utilEsc(manualId)+' موجودة: <b>'+utilEsc(manualInv.pharmacy_name)+'</b> • '+Number(manualInv.amount).toLocaleString()+' • '+(manualInv.paid?'مقفولة':'مفتوحة')+'</p>';else htmlOut+='<p class="muted">الفاتورة '+utilEsc(manualId)+' غير موجودة في قاعدة البيانات — ستضاف مقفولة عند التأكيد إن كان الخيار مفعلا.</p>';}if(ph){const pc=utilCleanPhone(ph);const cont=DB.contacts.find(c=>c.phone_cleaned===pc);if(cont){htmlOut+='<p class="muted">الهاتف مسجل: <b>'+utilEsc(cont.pharmacy_name)+'</b> — فواتيره المفتوحة: <b>'+DB.invoices.filter(i=>!i.paid&&i.pharmacy_name===cont.pharmacy_name).length+'</b></p>';}else{htmlOut+='<p class="muted">الهاتف '+utilEsc(pc)+' غير مسجل — سيتم البحث بالمبلغ فقط.</p>';}}if(amt>0){const pc=ph?utilCleanPhone(ph):'';const cont=pc?DB.contacts.find(c=>c.phone_cleaned===pc):null;const pp=cont?cont.pharmacy_name:'';const best=invoicesBest(amt,document.getElementById('rDate').value||utilToday(),pp);if(best.length)htmlOut+='<p class="muted">مرشحات حية بالمبلغ:</p><ul>'+best.map(b=>'<li>'+candidateLabel({phone_cleaned:(pp&&b.inv.pharmacy_name===pp)?pc:''},b.inv)+'</li>').join('')+'</ul>';else htmlOut+='<p class="muted">لا مرشح حي بالمبلغ.</p>';}else if(ph){const pc=utilCleanPhone(ph);const cont=DB.contacts.find(c=>c.phone_cleaned===pc);if(cont){const open=DB.invoices.filter(i=>!i.paid&&i.pharmacy_name===cont.pharmacy_name).slice(0,5);if(open.length)htmlOut+='<p class="muted">فواتير مفتوحة لهذه الصيدلية:</p><ul>'+open.map(i=>'<li>'+candidateLabel({phone_cleaned:pc},i)+'</li>').join('')+'</ul>';else htmlOut+='<p class="muted">لا فواتير مفتوحة لهذه الصيدلية.</p>';}}lb.innerHTML=htmlOut;}
+function liveCandidateButton(inv,label){return '<button type="button" class="btn-outline live-cand" tabindex="4" data-invoice-id="'+utilEsc(inv.id)+'" onclick="receiptPickLive(this.dataset.invoiceId)">'+label+'</button>';}
+/* اختيار اقتراح بـ Enter أو النقر: نكتب رقم فاتورته ثم نضيف، فيذهب الإيصال للمعلق مرتبطا بها
+   وتفرغ الخانات ويعود التركيز للمبلغ لبدء إيصال جديد */
+function receiptPickLive(invoiceId){document.getElementById('rInvoiceId').value=invoiceId;draftSave();receiptAdd(false);}
+function liveRender(){const amt=Number(document.getElementById('rAmount').value||0);const ph=(document.getElementById('rPhone').value||'').trim();const lb=document.getElementById('liveBox');if(!lb)return;const activeEl=document.activeElement;const focusedCandId=activeEl&&activeEl.classList&&activeEl.classList.contains('live-cand')?activeEl.dataset.invoiceId:'';let htmlOut='';const rDateVal=document.getElementById('rDate').value||'';if(rDateVal)htmlOut+='<p class="muted">تاريخ الإيصال المعتمد: <b>'+utilEsc(rDateVal)+'</b> (سنة-شهر-يوم)</p>';const manualId=(document.getElementById('rInvoiceId').value||'').trim();if(manualId){const manualInv=DB.invoices.find(i=>String(i.id)===manualId);if(manualInv)htmlOut+='<p class="muted">الفاتورة '+utilEsc(manualId)+' موجودة: <b>'+utilEsc(manualInv.pharmacy_name)+'</b> • '+Number(manualInv.amount).toLocaleString()+' • '+(manualInv.paid?'مقفولة':'مفتوحة')+'</p>';else htmlOut+='<p class="muted">الفاتورة '+utilEsc(manualId)+' غير موجودة في قاعدة البيانات — ستضاف مقفولة عند التأكيد إن كان الخيار مفعلا.</p>';}if(ph){const pc=utilCleanPhone(ph);const cont=DB.contacts.find(c=>c.phone_cleaned===pc);if(cont){htmlOut+='<p class="muted">الهاتف مسجل: <b>'+utilEsc(cont.pharmacy_name)+'</b> — فواتيره المفتوحة: <b>'+DB.invoices.filter(i=>!i.paid&&i.pharmacy_name===cont.pharmacy_name).length+'</b></p>';}else{htmlOut+='<p class="muted">الهاتف '+utilEsc(pc)+' غير مسجل — سيتم البحث بالمبلغ فقط.</p>';}}if(amt>0){const pc=ph?utilCleanPhone(ph):'';const cont=pc?DB.contacts.find(c=>c.phone_cleaned===pc):null;const pp=cont?cont.pharmacy_name:'';const best=invoicesBest(amt,document.getElementById('rDate').value||utilToday(),pp);if(best.length)htmlOut+='<p class="muted">الاقتراحات مرتبة بقرب المبلغ، قف عليها بـ Tab واضغط Enter:</p>'+best.map(b=>liveCandidateButton(b.inv,candidateLabel({phone_cleaned:(pp&&b.inv.pharmacy_name===pp)?pc:''},b.inv)+' • الفرق '+Number(b.diff.toFixed(2)).toLocaleString())).join('');else htmlOut+='<p class="muted">لا اقتراح، لا فواتير مفتوحة قبل هذا التاريخ.</p>';}else if(ph){const pc=utilCleanPhone(ph);const cont=DB.contacts.find(c=>c.phone_cleaned===pc);if(cont){const open=DB.invoices.filter(i=>!i.paid&&i.pharmacy_name===cont.pharmacy_name).slice(0,5);if(open.length)htmlOut+='<p class="muted">فواتير مفتوحة لهذه الصيدلية:</p>'+open.map(i=>liveCandidateButton(i,candidateLabel({phone_cleaned:pc},i))).join('');else htmlOut+='<p class="muted">لا فواتير مفتوحة لهذه الصيدلية.</p>';}}lb.innerHTML=htmlOut;if(focusedCandId&&lb.querySelectorAll){const btns=lb.querySelectorAll('.live-cand');for(const b of btns){if(b.dataset.invoiceId===focusedCandId){b.focus();break;}}}}
 /* ---------- ui_ : العرض فقط ---------- */
 function uiToggleSidebar(){document.getElementById('sidebar').classList.toggle('open');document.getElementById('overlay').classList.toggle('show');}
 function uiCloseSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('overlay').classList.remove('show');}
@@ -983,9 +1008,9 @@ function kbInit(){document.addEventListener('keydown',function(e){
   const tag=(document.activeElement&&document.activeElement.tagName)||'';
   if(e.key==='Enter'){const pinEl=document.getElementById('adminPinInput');if(pinEl&&document.activeElement===pinEl){e.preventDefault();adminUnlock();return;}const amtEl=document.getElementById('rAmount');if(document.activeElement===amtEl||document.activeElement===document.getElementById('rPhone')||document.activeElement===document.getElementById('rInvoiceId')){e.preventDefault();receiptAdd(false);return;}}
   if(e.key==='Escape'){if(tag!=='INPUT'){draftClear();return;}if(document.activeElement===document.getElementById('rAmount')||document.activeElement===document.getElementById('rPhone')){e.preventDefault();draftClear();}}
-  if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(DB.receipts.length&&tag!=='INPUT'){e.preventDefault();if(e.key==='ArrowDown')uiFocusIndex=Math.min(DB.receipts.length-1,uiFocusIndex+1);else uiFocusIndex=Math.max(0,uiFocusIndex-1);const el=document.querySelector('[data-receipt-idx="'+uiFocusIndex+'"]');if(el)el.scrollIntoView({block:'nearest'});}}
-  if((e.key==='o'||e.key==='O'||e.key==='1')&&DB.receipts.length&&tag!=='INPUT'){receiptConfirm(DB.receipts[uiFocusIndex]&&DB.receipts[uiFocusIndex].id||DB.receipts[0].id,true);}
-  if((e.key==='n'||e.key==='N'||e.key==='0')&&DB.receipts.length&&tag!=='INPUT'){receiptConfirm(DB.receipts[uiFocusIndex]&&DB.receipts[uiFocusIndex].id||DB.receipts[0].id,false);}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){const active=document.activeElement;if(active&&active.classList&&active.classList.contains('live-cand')){e.preventDefault();const btns=Array.from(document.querySelectorAll('.live-cand'));const idx=btns.indexOf(active);const next=btns[idx+(e.key==='ArrowDown'?1:-1)];if(next)next.focus();return;}if(DB.receipts.length&&tag!=='INPUT'&&tag!=='BUTTON'){e.preventDefault();if(e.key==='ArrowDown')uiFocusIndex=Math.min(DB.receipts.length-1,uiFocusIndex+1);else uiFocusIndex=Math.max(0,uiFocusIndex-1);const el=document.querySelector('[data-receipt-idx="'+uiFocusIndex+'"]');if(el)el.scrollIntoView({block:'nearest'});}}
+  if((e.key==='o'||e.key==='O'||e.key==='1')&&DB.receipts.length&&tag!=='INPUT'&&tag!=='BUTTON'){receiptConfirm(DB.receipts[uiFocusIndex]&&DB.receipts[uiFocusIndex].id||DB.receipts[0].id,true);}
+  if((e.key==='n'||e.key==='N'||e.key==='0')&&DB.receipts.length&&tag!=='INPUT'&&tag!=='BUTTON'){receiptConfirm(DB.receipts[uiFocusIndex]&&DB.receipts[uiFocusIndex].id||DB.receipts[0].id,false);}
 });}
 /* ---------- ربط الملفات ---------- */
 document.addEventListener('DOMContentLoaded',()=>{
@@ -997,7 +1022,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const rSavePh=document.getElementById('rSaveNewPhone');if(rSavePh)rSavePh.addEventListener('change',()=>draftSave());
   const rDate=document.getElementById('rDate');if(rDate)rDate.addEventListener('change',()=>{draftSave();uiRenderAll();});
   const csv=document.getElementById('csvFile');if(csv)csv.addEventListener('change',()=>{const file=csv.files[0];if(!file)return;const rd=new FileReader();rd.onload=()=>{const lines=String(rd.result||'').split(/\r?\n/).filter(l=>l.trim());let addedCsv=0;const existingPhones=new Set(DB.contacts.map(c=>c.phone_cleaned));lines.forEach((line,idx)=>{if(idx===0&&/pharmacy/i.test(line))return;const parts=line.split(',').map(s=>s.trim().replace(/^"|"$/g,''));if(parts.length<2)return;let name='',phone='';if(/^\d/.test(parts[0])){phone=parts[0];name=parts[1]||'';}else{name=parts[0];phone=parts[1]||'';}const cleaned=utilCleanPhone(phone);if(!name||!cleaned)return;if(existingPhones.has(cleaned))return;syncUnmarkDeleted('contact',cleaned);const nowCsv=new Date().toISOString();DB.contacts.push({pharmacy_name:name,phone_cleaned:cleaned,phone_raw:phone,owner_name:'',created_at:nowCsv,updated_at:nowCsv});existingPhones.add(cleaned);addedCsv++;});if(addedCsv){dbSave();syncPush();}uiRenderAll();utilToast('تم استيراد '+addedCsv+' صيدلية');};rd.readAsText(file);});
-  const xls=document.getElementById('xlsxFile');if(xls)xls.addEventListener('change',()=>{const file=xls.files[0];if(!file)return;const rd=new FileReader();rd.onload=(e)=>{try{const wb=XLSX.read(e.target.result,{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(ws,{header:1});let addedInv=0;const existingInvoiceIds=new Set(DB.invoices.map(i=>String(i.id)));rows.forEach((row,idx)=>{if(idx===0)return;if(!row||row.length<4)return;const id=String(row[0]||'').trim();const name=String(row[1]||'').trim();const amount=Number(row[2]);let date=row[3];if(typeof date==='number'){const base=new Date(1899,11,30);base.setDate(base.getDate()+date);date=base.toISOString().slice(0,10);}else date=String(date||'').slice(0,10);if(!id||!name||!amount||!date)return;if(existingInvoiceIds.has(id))return;syncUnmarkDeleted('invoice',id);const nowInv=new Date().toISOString();DB.invoices.push({id,pharmacy_name:name,amount,date,paid:false,created_at:nowInv,updated_at:nowInv});existingInvoiceIds.add(id);addedInv++;});if(addedInv){dbSave();syncPush();}uiRenderAll();utilToast('تم استيراد '+addedInv+' فاتورة');}catch(err){utilToast('ملف Excel غير صالح');}};rd.readAsArrayBuffer(file);});
+  const xls=document.getElementById('xlsxFile');if(xls)xls.addEventListener('change',()=>{const file=xls.files[0];if(!file)return;const rd=new FileReader();rd.onload=(e)=>{try{const wb=XLSX.read(e.target.result,{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(ws,{header:1});let addedInv=0;const existingInvoiceIds=new Set(DB.invoices.map(i=>String(i.id)));rows.forEach((row,idx)=>{if(idx===0)return;if(!row||row.length<4)return;const id=String(row[0]||'').trim();const name=String(row[1]||'').trim();const amount=Number(row[2]);const date=invoicesNormImportDate(row[3]);if(!id||!name||!amount||!date)return;if(existingInvoiceIds.has(id))return;syncUnmarkDeleted('invoice',id);const nowInv=new Date().toISOString();DB.invoices.push({id,pharmacy_name:name,amount,date,paid:false,created_at:nowInv,updated_at:nowInv});existingInvoiceIds.add(id);addedInv++;});if(addedInv){dbSave();syncPush();}uiRenderAll();utilToast('تم استيراد '+addedInv+' فاتورة');}catch(err){utilToast('ملف Excel غير صالح');}};rd.readAsArrayBuffer(file);});
   const imp=document.getElementById('importFile');if(imp)imp.addEventListener('change',()=>{const file=imp.files[0];if(!file)return;const rd=new FileReader();rd.onload=()=>{try{const v=JSON.parse(rd.result);if(v&&typeof v==='object'){DB.contacts=v.contacts||[];DB.invoices=v.invoices||[];DB.receipts=v.receipts||[];DB.confirmed=v.confirmed||[];DB.deleted=Array.isArray(v.deleted)?v.deleted:[];dbSave();uiRenderAll();syncPush();utilToast('تم الاستيراد');}}catch(e){utilToast('ملف غير صالح');}};rd.readAsText(file);});
   kbInit();
 });
