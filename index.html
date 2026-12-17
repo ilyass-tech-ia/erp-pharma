@@ -15,7 +15,7 @@ button{cursor:pointer;border:0;border-radius:8px;padding:10px 14px;font-size:15p
 .btn{background:#1a1a1a;color:#fff}.btn-blue{background:#1a5fb4;color:#fff}.btn-green{background:#0f6b4a;color:#fff}.btn-red{background:#b42318;color:#fff}.btn-outline{background:#fff;border:1px solid #ccc;color:#1a1a1a}
 input,select{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:15px;background:#fff}
 .card{background:#fff;border:1px solid #e5e0d5;border-radius:12px;padding:14px;margin:12px}
-table{width:100%;border-collapse:collapse;font-size:14px} th,td{padding:8px 6px;border-bottom:1px solid #eee;text-align:right;white-space:nowrap} th{background:#faf8f2}
+table{width:100%;border-collapse:collapse;font-size:14px;display:block;overflow-x:auto;-webkit-overflow-scrolling:touch} th,td{padding:8px 6px;border-bottom:1px solid #eee;text-align:right;white-space:nowrap} th{background:#faf8f2}
 .view{display:none}.view.active{display:block}
 #sidebar{position:fixed;right:-280px;top:0;width:280px;height:100%;background:#fff;border-left:1px solid #ddd;padding:16px;transition:.25s;z-index:30}
 #sidebar.open{right:0} #overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;z-index:20} #overlay.show{display:block}
@@ -147,7 +147,7 @@ function draftClear(){try{localStorage.removeItem(DRAFT_KEY);}catch(e){}if(typeo
 let ghState={connected:false,owner:'',repo:'',branch:'main',path:'data.json',token:''};
 function ghGetConfig(){return{owner:localStorage.getItem('pharma_gh_owner')||'',repo:localStorage.getItem('pharma_gh_repo')||'',branch:localStorage.getItem('pharma_gh_branch')||'main',path:localStorage.getItem('pharma_gh_path')||'data.json',token:localStorage.getItem('pharma_gh_token')||''};}
 function ghSetState(c,m){ghState.connected=!!c;const b=document.getElementById('dbBadge');const s=document.getElementById('syncBadge');const st=document.getElementById('ghStatus');if(b){b.textContent=c?'GitHub':'محلي';b.classList.toggle('off',!c);}if(s)s.style.display=c?'inline-block':'none';if(st)st.textContent=m||'';adminRefreshInfo();}
-function ghHuman(code){if(code==='FETCH_BLOCKED')return 'المتصفح لم يستطع الوصول إلى api.github.com. جرّب Chrome، أو عطّل مانع الإعلانات، أو جرّب من هاتف على 4G.';if(code==='TIMEOUT')return 'انتهت مهلة الاتصال. أعد المحاولة.';if(code==='HTTP_401_KEY')return 'التوكن مرفوض (401). انسخ التوكن كاملا، وتأكد أنه لم ينتهِ.';if(code==='HTTP_403_PERM')return 'التوكن صحيح لكن بلا صلاحية على هذا المستودع (403). تأكد أن التوكن على المستودع الخاص فقط، وأن صلاحية Contents هي Read and write.';if(code==='HTTP_404_REPO')return 'المستودع غير موجود (404). تأكد من اسم الحساب واسم المستودع، وأنه Private موجود.';if(code==='HTTP_404_FILE')return 'الملف غير موجود بعد — سيُنشأ عند أول دفع.';if(code==='BAD_JSON')return 'ملف في مستودع البيانات غير صالح. لم نكتب فوقه شيئا.';if(code==='HTTP_409_SHA')return 'تعارض حفظ متكرر مع جهاز آخر (409). انتظر قليلا ثم أعد المحاولة.';if(code&&code.startsWith('HTTP_'))return 'خطأ HTTP '+code.slice(5)+' من GitHub.';return code||'خطأ غير معروف';}
+function ghHuman(code){if(code==='FETCH_BLOCKED')return 'تعذر الوصول إلى GitHub الآن. بياناتك محفوظة في هذا الهاتف، وستعاد المحاولة تلقائيا عند عودة الاتصال.';if(code==='TIMEOUT')return 'انتهت مهلة الاتصال. أعد المحاولة.';if(code==='HTTP_401_KEY')return 'التوكن مرفوض (401). انسخ التوكن كاملا، وتأكد أنه لم ينتهِ.';if(code==='HTTP_403_PERM')return 'التوكن صحيح لكن بلا صلاحية على هذا المستودع (403). تأكد أن التوكن على المستودع الخاص فقط، وأن صلاحية Contents هي Read and write.';if(code==='HTTP_404_REPO')return 'المستودع غير موجود (404). تأكد من اسم الحساب واسم المستودع، وأنه Private موجود.';if(code==='HTTP_404_FILE')return 'الملف غير موجود بعد — سيُنشأ عند أول دفع.';if(code==='BAD_JSON')return 'ملف في مستودع البيانات غير صالح. لم نكتب فوقه شيئا.';if(code==='HTTP_409_SHA')return 'تعارض حفظ متكرر مع جهاز آخر (409). انتظر قليلا ثم أعد المحاولة.';if(code&&code.startsWith('HTTP_'))return 'خطأ HTTP '+code.slice(5)+' من GitHub.';return code||'خطأ غير معروف';}
 function ghStatusToCode(s,ctx){if(s===401)return 'HTTP_401_KEY';if(s===403)return 'HTTP_403_PERM';if(s===404)return ctx==='repo'?'HTTP_404_REPO':'HTTP_404_FILE';if(s===409||s===422)return 'HTTP_409_SHA';if(s>=500)return 'HTTP_5XX';return 'HTTP_'+s;}
 /* ترميز وفك ترميز Base64 مع العربية — GitHub يطلب المحتوى Base64 */
 function ghB64Encode(str){const bytes=new TextEncoder().encode(str);let bin='';const chunk=0x8000;for(let i=0;i<bytes.length;i+=chunk){bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+chunk));}return btoa(bin);}
@@ -162,9 +162,11 @@ async function ghGetHeadCommit(){const cfg=ghState;try{const res=await ghApi('/r
 function ghDataPrefix(){const p=(ghState.path||'data.json').trim();const i=p.lastIndexOf('/');return i>=0?p.slice(0,i+1):'';}
 function ghShardPath(name){return ghDataPrefix()+name;}
 function ghContentsUrl(path){return '/repos/'+encodeURIComponent(ghState.owner)+'/'+encodeURIComponent(ghState.repo)+'/contents/'+path.split('/').map(encodeURIComponent).join('/');}
-/* جلب ملف JSON خاما بلا Base64، فلا يزيد حجمه في الطريق ولا يحدنا سقف محتوى واجهة الملفات */
+/* جلب ملف JSON خاما بلا Base64، فلا يزيد حجمه في الطريق ولا يحدنا سقف محتوى واجهة الملفات.
+   لا نرسل ترويسة Cache-Control هنا: GitHub لا يسمح بها عبر CORS فيحجب المتصفح الطلب كله قبل وصوله،
+   ويكفينا cache:no-store في ghApi وبصمة الوقت في الرابط لمنع أي نسخة مخزنة */
 async function ghGetRawFile(path){
-  const res=await ghApi(ghContentsUrl(path)+'?ref='+encodeURIComponent(ghState.branch)+'&_='+Date.now(),'GET',null,{Accept:'application/vnd.github.raw+json','Cache-Control':'no-cache'});
+  const res=await ghApi(ghContentsUrl(path)+'?ref='+encodeURIComponent(ghState.branch)+'&_='+Date.now(),'GET',null,{Accept:'application/vnd.github.raw+json'});
   if(res.status===404)return{exists:false,data:null};
   if(!res.ok)throw new Error(ghStatusToCode(res.status,'file'));
   const txt=await res.text();
@@ -198,7 +200,7 @@ async function ghTestOnce(){
   if(!res.ok)throw new Error(ghStatusToCode(res.status,'repo'));
   return true;
 }
-async function ghTestWithRetry(){try{return await ghTestOnce();}catch(e){if(e.message==='TIMEOUT'){await new Promise(r=>setTimeout(r,2000));return await ghTestOnce();}throw e;}}
+async function ghTestWithRetry(){let lastError=null;for(let attempt=1;attempt<=3;attempt++){try{return await ghTestOnce();}catch(e){lastError=e;if(e.message!=='TIMEOUT'&&e.message!=='FETCH_BLOCKED')throw e;if(attempt<3)await new Promise(r=>setTimeout(r,2000));}}throw lastError;}
 async function ghInitFromStorage(){const cfg=ghGetConfig();const oEl=document.getElementById('ghOwner');if(oEl&&cfg.owner)oEl.value=cfg.owner;const rEl=document.getElementById('ghRepo');if(rEl&&cfg.repo)rEl.value=cfg.repo;const bEl=document.getElementById('ghBranch');if(bEl&&cfg.branch)bEl.value=cfg.branch;const pEl=document.getElementById('ghPath');if(pEl&&cfg.path)pEl.value=cfg.path;ghState={connected:false,owner:'',repo:'',branch:'main',path:'data.json',token:''};if(!cfg.owner||!cfg.repo||!cfg.token){ghSetState(false,'لم يتم ربط GitHub بعد. أدخل الحساب والمستودع والتوكن في الأعلى.');return;}ghState={connected:false,owner:cfg.owner.trim(),repo:cfg.repo.trim(),branch:(cfg.branch||'main').trim(),path:(cfg.path||'data.json').trim(),token:cfg.token.trim()};try{await ghTestWithRetry();ghState.connected=true;ghSetState(true,'GitHub متصل.');syncLoadShardState();syncPull();syncStartPolling();}catch(e){ghState={connected:false,owner:'',repo:'',branch:'main',path:'data.json',token:''};ghSetState(false,ghHuman(e.message));}}
 async function ghSaveAndTest(){const owner=(document.getElementById('ghOwner').value||'').trim();const repo=(document.getElementById('ghRepo').value||'').trim();const branch=(document.getElementById('ghBranch').value||'main').trim();const path=(document.getElementById('ghPath').value||'data.json').trim();const token=(document.getElementById('ghToken').value||'').trim().replace(/\s+/g,'');if(!owner||!repo||!token){utilToast('أدخل الحساب والمستودع والتوكن');return;}if(!token.startsWith('ghp_')&&!token.startsWith('github_pat_')&&!token.startsWith('gh_')){if(!confirm('التوكن لا يبدأ بـ ghp_ أو github_pat_. هل تريد المتابعة رغم ذلك؟'))return;}ghState={connected:false,owner,repo,branch,path,token};try{await ghTestWithRetry();}catch(e){utilToast('الاختبار فشل: '+ghHuman(e.message));ghSetState(false,ghHuman(e.message));return;}localStorage.setItem('pharma_gh_owner',owner);localStorage.setItem('pharma_gh_repo',repo);localStorage.setItem('pharma_gh_branch',branch);localStorage.setItem('pharma_gh_path',path);localStorage.setItem('pharma_gh_token',token);await ghInitFromStorage();if(ghState.connected){utilToast('تم حفظ إعدادات GitHub والاتصال ناجح');try{document.getElementById('ghEditBox').style.display='none';}catch(e){}}else{utilToast('تم حفظ الإعدادات، لكن الاتصال فشل - اقرأ رسالة الخطأ في الأسفل');}}
 function ghDisconnect(){if(!confirm('هل تريد فعلا قطع الاتصال؟ سيتم مسح إعدادات GitHub من هذا المتصفح فقط.'))return;localStorage.removeItem('pharma_gh_owner');localStorage.removeItem('pharma_gh_repo');localStorage.removeItem('pharma_gh_branch');localStorage.removeItem('pharma_gh_path');localStorage.removeItem('pharma_gh_token');ghState={connected:false,owner:'',repo:'',branch:'main',path:'data.json',token:''};ghHeadCommitSha='';const ke=document.getElementById('ghToken');if(ke)ke.value='';ghSetState(false,'تم التحويل إلى الوضع المحلي.');utilToast('محلي فقط');}
@@ -484,9 +486,10 @@ async function syncPushInternal(){
       }
       return true;
     }catch(e){
-      if(e.message==='HTTP_409_SHA'&&attempt<5){
+      const retryable=e.message==='HTTP_409_SHA'||e.message==='FETCH_BLOCKED'||e.message==='TIMEOUT'||e.message==='HTTP_5XX';
+      if(retryable&&attempt<5){
         ghHeadCommitSha='';
-        await new Promise(r=>setTimeout(r,Math.min(attempt*700,3500)+Math.random()*700));
+        await new Promise(r=>setTimeout(r,Math.min(attempt*1500,8000)+Math.random()*700));
         continue;
       }
       throw e;
