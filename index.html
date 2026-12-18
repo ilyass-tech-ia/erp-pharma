@@ -94,7 +94,7 @@ details pre{text-align:start}
 <button class="side-link" data-view="invoices" onclick="uiShowView('invoices')" data-i18n="invoices">Factures</button>
 <button class="side-link" data-view="confirmed" onclick="uiShowView('confirmed')" data-i18n="confirmed">Validés</button>
 <button id="adminLink" class="side-link" data-view="settings" onclick="uiShowView('settings')" data-i18n="admin" style="display:none">Admin</button>
-<p class="muted"><span data-i18n="pharmacies">Pharmacies</span>: <b id="sideContacts">0</b> • <span data-i18n="invoices">Factures</span>: <b id="sideInvoices">0</b></p><p class="muted">Version FR5</p>
+<p class="muted"><span data-i18n="pharmacies">Pharmacies</span>: <b id="sideContacts">0</b> • <span data-i18n="invoices">Factures</span>: <b id="sideInvoices">0</b></p><p class="muted">Version FR8</p>
 </aside>
 <main>
 <section id="view-home" class="view active"><div class="card"><h2 data-i18n="home">Accueil</h2><p id="homeTodayBox" class="muted">—</p><div class="row buttons"><button class="btn" onclick="uiShowView('receipt')" data-i18n="newReceipt">Nouveau reçu</button><button class="btn-outline" onclick="uiShowView('contacts')" data-i18n="pharmacies">Pharmacies</button></div></div>
@@ -137,7 +137,7 @@ details pre{text-align:start}
 
 <section id="view-settings" class="view"><div class="card" id="adminLockCard"><h2 data-i18n="admin">Admin</h2><p class="muted" data-i18n="adminEnterCode">Entrez le code admin.</p><input id="adminPinInput" class="ltr-input" type="password" inputmode="numeric" placeholder="Code admin" data-i18n-ph="adminCode"><button class="btn" onclick="adminUnlock()" style="margin-top:8px" data-i18n="openAdmin">Ouvrir admin</button></div>
 <div class="card" id="adminPanel" style="display:none"><h2 data-i18n="githubSync">Synchro GitHub</h2>
-<p class="muted" id="ghStatusAdmin">—</p><p><b data-i18n="statusLabel">Statut:</b> <span id="ghStateLabel">Local</span> • <b data-i18n="repoLabel">Dépôt:</b> <span id="ghRepoMasked">—</span></p>
+<p class="muted" id="ghStatusAdmin">—</p><p class="muted" id="adminTempNote" style="display:none" data-i18n="adminTempNote">Activation seulement: après la synchro, admin se ferme tout seul et le code devient celui des autres appareils. La suppression et l’import sont fermés ici.</p><p><b data-i18n="statusLabel">Statut:</b> <span id="ghStateLabel">Local</span> • <b data-i18n="repoLabel">Dépôt:</b> <span id="ghRepoMasked">—</span></p>
 <div id="ghEditBox">
 <div class="row"><div><label data-i18n="githubAccount">Compte GitHub</label><input id="ghOwner" class="ltr-input" placeholder="Exemple: ilyass-tech-ia" data-i18n-ph="ownerExample"></div><div><label data-i18n="privateRepo">Dépôt privé</label><input id="ghRepo" class="ltr-input" placeholder="Exemple: erp-pharma-data" data-i18n-ph="repoExample"></div></div>
 <div class="row" style="margin-top:8px"><div><label data-i18n="branch">Branche</label><input id="ghBranch" class="ltr-input" value="main"></div><div><label data-i18n="oldDataFile">Ancien fichier data</label><input id="ghPath" class="ltr-input" value="data.json"></div></div>
@@ -145,13 +145,18 @@ details pre{text-align:start}
 <p class="muted" data-i18n="githubTokenNote">Créez un nouveau dépôt privé pour les données seulement (Private). N’utilisez pas le dépôt public du site. Puis créez un token dans GitHub &gt; Settings &gt; Developer settings &gt; Personal access tokens, avec Contents: Read and write, sur ce dépôt privé seulement. Pas de token pour tous les dépôts.</p>
 <div class="row buttons"><button class="btn-blue" onclick="ghSaveAndTest()" data-i18n="saveAndConnect">Enregistrer et connecter</button><button class="btn-outline" onclick="ghDisconnect()" data-i18n="localOnly">Local seulement</button></div></div>
 <p id="ghStatus" class="muted" style="margin-top:10px">—</p>
-<div class="row buttons"><button class="btn-outline" onclick="syncPullManual()" data-i18n="refreshGithub">Actualiser depuis GitHub</button><button class="btn-outline" onclick="dataExport()" data-i18n="exportCopy">Exporter copie</button><button class="btn-outline" onclick="dataImportClick()" data-i18n="importCopy">Importer copie</button></div>
+<div class="row buttons" id="adminDataButtons"><button class="btn-outline" onclick="syncPullManual()" data-i18n="refreshGithub">Actualiser depuis GitHub</button><button class="btn-outline" onclick="dataExport()" data-i18n="exportCopy">Exporter copie</button><button class="btn-outline" onclick="dataImportClick()" data-i18n="importCopy">Importer copie</button></div>
 <input id="importFile" type="file" accept=".json" style="display:none">
 <details style="margin-top:12px"><summary data-i18n="githubHelpTitle">Créer le dépôt privé et le token ?</summary><pre data-i18n="githubHelpSteps" style="white-space:pre-wrap;font-size:12px;background:#faf8f2;padding:10px;border-radius:8px">1) GitHub: New repository &gt; Nom: erp-pharma-data &gt; Private &gt; Create.
 2) GitHub: Settings &gt; Developer settings &gt; Personal access tokens &gt; Fine-grained tokens &gt; Generate new token.
 3) Repository access: Only select repositories &gt; erp-pharma-data seulement.
 4) Permissions: Contents &gt; Read and write.
 5) Copiez le token et collez-le ici, une fois par appareil. Le token n’est jamais dans le code.</pre></details>
+<div id="adminFullBox"><hr style="margin:16px 0;border:0;border-top:1px solid #eee">
+<h3 data-i18n="adminPinTitle">Code admin synchronisé</h3>
+<p class="muted" data-i18n="adminPinNote">Après la synchro, tous les appareils prennent ce code automatiquement. Un nouvel appareil ouvre admin avec 12346666 seulement pour activer la synchro; dès qu’elle est active, admin se ferme et le code devient celui des autres appareils.</p>
+<div class="row"><div><label data-i18n="newAdminCode">Nouveau code</label><input id="adminPinNew1" class="ltr-input" type="password" inputmode="numeric" autocomplete="new-password"></div><div><label data-i18n="confirmAdminCode">Confirmer le nouveau code</label><input id="adminPinNew2" class="ltr-input" type="password" inputmode="numeric" autocomplete="new-password"></div></div>
+<div class="row buttons"><button class="btn-outline" onclick="adminChangePin()" data-i18n="changeAdminCode">Changer le code</button></div>
 <hr style="margin:16px 0;border:0;border-top:1px solid #eee">
 <h3 data-i18n="adminInvoicesTitle">Supprimer des factures en lot</h3>
 <p class="muted" data-i18n="adminInvoicesNote">Choisissez toutes les factures ou une semaine, puis ouvertes, fermées ou toutes. La suppression part sur l’autre appareil. Les validés restent. Un reçu en attente lié à une facture supprimée est délié. Si la case ci-dessous est cochée, l’import quotidien ne remet pas ces N°.</p>
@@ -159,7 +164,7 @@ details pre{text-align:start}
 <div class="row" style="margin-top:8px"><div><label data-i18n="status">Statut</label><select id="adminInvStatus" onchange="adminInvoicesPreview()"><option value="all" data-i18n="allStatuses">Ouvertes et fermées</option><option value="open" data-i18n="openOnly">Ouvertes seulement</option><option value="closed" data-i18n="closedOnly">Fermées seulement</option></select></div><div style="display:flex;align-items:flex-end"><button class="btn-red" onclick="adminDeleteInvoices()" data-i18n="deleteSelectedInvoices">Supprimer la sélection</button></div></div>
 <label style="display:block;margin-top:10px"><input type="checkbox" id="adminInvBlockReimport" checked style="width:auto"> <span data-i18n="blockReimport">Bloquer le retour de ces N° à l’import quotidien</span></label>
 <p id="adminInvPreview" class="muted" style="margin-top:10px">—</p>
-</div></section>
+</div></div></section>
 </main>
 <div id="toast"></div>
 <script>/* فحص توافق بسيط: إن غاب fetch أو التخزين أظهرنا تنبيها بدل صفحة صامتة */(function(){var ok=true;try{ok=!!(window.fetch&&window.Promise&&window.localStorage&&window.Map&&window.Set);}catch(e){ok=false;}if(!ok){var el=document.getElementById('oldBrowser');if(el)el.style.display='block';}})();</script>
@@ -192,7 +197,7 @@ githubTokenNote:"Créez un nouveau dépôt privé pour les données seulement (P
 saveAndConnect:"Enregistrer et connecter",localOnly:"Local seulement",refreshGithub:"Actualiser depuis GitHub",exportCopy:"Exporter copie",importCopy:"Importer copie",
 githubHelpTitle:"Créer le dépôt privé et le token ?",
 githubHelpSteps:"1) GitHub: New repository > Nom: erp-pharma-data > Private > Create.\n2) GitHub: Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token.\n3) Repository access: Only select repositories > erp-pharma-data seulement.\n4) Permissions: Contents > Read and write.\n5) Copiez le token et collez-le ici, une fois par appareil. Le token n’est jamais dans le code.",
-adminInvoicesTitle:"Supprimer des factures en lot",adminInvoicesNote:"Choisissez toutes les factures ou une semaine, puis ouvertes, fermées ou toutes. La suppression part sur l’autre appareil. Les validés restent. Un reçu en attente lié à une facture supprimée est délié. Si la case ci-dessous est cochée, l’import quotidien ne remet pas ces N°.",period:"Période",allInvoices:"Toutes les factures",specificWeek:"Semaine précise",week:"Semaine",allStatuses:"Ouvertes et fermées",openOnly:"Ouvertes seulement",closedOnly:"Fermées seulement",deleteSelectedInvoices:"Supprimer la sélection",adminInvPreviewAll:"Sélection: {n} factures ({open} ouvertes, {closed} fermées)",adminInvPreviewWeek:"Semaine du {from} au {to}: {n} factures ({open} ouvertes, {closed} fermées)",chooseWeek:"Choisissez la semaine",noInvoicesToDelete:"Aucune facture dans cette sélection",deleteInvoicesConfirm:"Supprimer {n} factures ?\n{preview}",deleteAllInvoicesConfirm2:"C’est toutes les factures ({n}). Confirmer encore ?",invoicesDeletedCount:"{n} factures supprimées",invoicesImportedSkipped:"{n} factures importées, {skipped} doublons ignorés",blockReimport:"Bloquer le retour de ces N° à l’import quotidien",
+adminInvoicesTitle:"Supprimer des factures en lot",adminInvoicesNote:"Choisissez toutes les factures ou une semaine, puis ouvertes, fermées ou toutes. La suppression part sur l’autre appareil. Les validés restent. Un reçu en attente lié à une facture supprimée est délié. Si la case ci-dessous est cochée, l’import quotidien ne remet pas ces N°.",period:"Période",allInvoices:"Toutes les factures",specificWeek:"Semaine précise",week:"Semaine",allStatuses:"Ouvertes et fermées",openOnly:"Ouvertes seulement",closedOnly:"Fermées seulement",deleteSelectedInvoices:"Supprimer la sélection",adminInvPreviewAll:"Sélection: {n} factures ({open} ouvertes, {closed} fermées)",adminInvPreviewWeek:"Semaine du {from} au {to}: {n} factures ({open} ouvertes, {closed} fermées)",chooseWeek:"Choisissez la semaine",noInvoicesToDelete:"Aucune facture dans cette sélection",deleteInvoicesConfirm:"Supprimer {n} factures ?\n{preview}",deleteAllInvoicesConfirm2:"C’est toutes les factures ({n}). Confirmer encore ?",invoicesDeletedCount:"{n} factures supprimées",invoicesImportedSkipped:"{n} factures importées, {skipped} doublons ignorés",blockReimport:"Bloquer le retour de ces N° à l’import quotidien",adminPinTitle:"Code admin synchronisé",adminPinNote:"Après la synchro, tous les appareils prennent ce code automatiquement. Un nouvel appareil ouvre admin avec 12346666 seulement pour activer la synchro; dès qu’elle est active, admin se ferme et le code devient celui des autres appareils.",adminTempNote:"Activation seulement: après la synchro, admin se ferme tout seul et le code devient celui des autres appareils. La suppression et l’import sont fermés ici.",syncActivatedAdminClosed:"Synchro activée. Admin fermé; le code est maintenant celui des autres appareils.",newAdminCode:"Nouveau code",confirmAdminCode:"Confirmer le nouveau code",changeAdminCode:"Changer le code",adminCodeTooShort:"Code: 4 chiffres au moins",adminCodeMismatch:"Confirmation différente",adminCodeChanged:"Code changé; il part en synchro",adminCodeNotSaved:"Code non enregistré dans ce navigateur",
 unassigned:"Non affecté",save:"Enregistrer",numberKept:"Numéro retenu: {n}",draftCleared:"Brouillon effacé",
 memoryFull:"Mémoire du navigateur pleine. Les données sont dans GitHub et seront rechargées à l’ouverture.",
 ghNotConnected:"GitHub non connecté. Entrez le compte, le dépôt et le token ci-dessus.",ghConnected:"GitHub connecté.",enterGithub:"Entrez le compte, le dépôt et le token",
@@ -263,7 +268,7 @@ githubTokenNote:"أنشئ مستودعا خاصا جديدا للبيانات ف
 saveAndConnect:"حفظ واتصال",localOnly:"محلي فقط",refreshGithub:"تحديث من GitHub",exportCopy:"تصدير نسخة",importCopy:"استيراد نسخة",
 githubHelpTitle:"إنشاء المستودع الخاص والرمز؟",
 githubHelpSteps:"1) GitHub: New repository > الاسم: erp-pharma-data > Private > Create.\n2) GitHub: Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token.\n3) Repository access: Only select repositories > erp-pharma-data فقط.\n4) Permissions: Contents > Read and write.\n5) انسخ الرمز والصقه هنا، مرة واحدة في كل جهاز. الرمز لا يكون في الكود أبدا.",
-adminInvoicesTitle:"حذف الفواتير دفعة واحدة",adminInvoicesNote:"اختر كل الفواتير أو أسبوعا محددا، ثم المفتوحة أو المغلقة أو الكل. الحذف ينتقل إلى الجهاز الآخر، والمؤكدات تبقى، والإيصال المعلق المرتبط بفاتورة محذوفة يفك رابطه. إن فعلت الخيار أسفل، لا يعيد الاستيراد اليومي هذه الأرقام.",period:"الفترة",allInvoices:"كل الفواتير",specificWeek:"أسبوع محدد",week:"الأسبوع",allStatuses:"المفتوحة والمغلقة",openOnly:"المفتوحة فقط",closedOnly:"المغلقة فقط",deleteSelectedInvoices:"حذف المحدد",adminInvPreviewAll:"المحدد: {n} فاتورة ({open} مفتوحة، {closed} مغلقة)",adminInvPreviewWeek:"أسبوع {from} إلى {to}: {n} فاتورة ({open} مفتوحة، {closed} مغلقة)",chooseWeek:"اختر الأسبوع",noInvoicesToDelete:"لا فاتورة في هذا التحديد",deleteInvoicesConfirm:"حذف {n} فاتورة؟\n{preview}",deleteAllInvoicesConfirm2:"هذه كل الفواتير ({n}). هل تؤكد مرة أخرى؟",invoicesDeletedCount:"حذفت {n} فاتورة",invoicesImportedSkipped:"استوردت {n} فاتورة، وتخطي {skipped} مكررة",blockReimport:"منع رجوع هذه الأرقام عند الاستيراد اليومي",
+adminInvoicesTitle:"حذف الفواتير دفعة واحدة",adminInvoicesNote:"اختر كل الفواتير أو أسبوعا محددا، ثم المفتوحة أو المغلقة أو الكل. الحذف ينتقل إلى الجهاز الآخر، والمؤكدات تبقى، والإيصال المعلق المرتبط بفاتورة محذوفة يفك رابطه. إن فعلت الخيار أسفل، لا يعيد الاستيراد اليومي هذه الأرقام.",period:"الفترة",allInvoices:"كل الفواتير",specificWeek:"أسبوع محدد",week:"الأسبوع",allStatuses:"المفتوحة والمغلقة",openOnly:"المفتوحة فقط",closedOnly:"المغلقة فقط",deleteSelectedInvoices:"حذف المحدد",adminInvPreviewAll:"المحدد: {n} فاتورة ({open} مفتوحة، {closed} مغلقة)",adminInvPreviewWeek:"أسبوع {from} إلى {to}: {n} فاتورة ({open} مفتوحة، {closed} مغلقة)",chooseWeek:"اختر الأسبوع",noInvoicesToDelete:"لا فاتورة في هذا التحديد",deleteInvoicesConfirm:"حذف {n} فاتورة؟\n{preview}",deleteAllInvoicesConfirm2:"هذه كل الفواتير ({n}). هل تؤكد مرة أخرى؟",invoicesDeletedCount:"حذفت {n} فاتورة",invoicesImportedSkipped:"استوردت {n} فاتورة، وتخطي {skipped} مكررة",blockReimport:"منع رجوع هذه الأرقام عند الاستيراد اليومي",adminPinTitle:"رمز الإدارة المزامن",adminPinNote:"بعد المزامنة تأخذ كل الأجهزة هذا الرمز تلقائيا. الجهاز الجديد يفتح الإدارة بـ12346666 لتفعيل المزامنة فقط؛ وبمجرد تفعيلها تغلق الإدارة ويصير الرمز رمز باقي الأجهزة.",adminTempNote:"للتفعيل فقط: بعد المزامنة تغلق الإدارة وحدها ويصير الرمز رمز باقي الأجهزة. الحذف والاستيراد مقفلان هنا.",syncActivatedAdminClosed:"فعلت المزامنة وأغلقت الإدارة؛ صار الرمز رمز باقي الأجهزة.",newAdminCode:"الرمز الجديد",confirmAdminCode:"تأكيد الرمز الجديد",changeAdminCode:"تغيير الرمز",adminCodeTooShort:"الرمز أربعة أرقام على الأقل",adminCodeMismatch:"التأكيد غير مطابق",adminCodeChanged:"غير الرمز، وينتقل بالمزامنة",adminCodeNotSaved:"لم يحفظ الرمز في هذا المتصفح",
 unassigned:"غير مخصص",save:"حفظ",numberKept:"الرقم المعتمد: {n}",draftCleared:"مسحت المسودة",
 memoryFull:"ذاكرة المتصفح ممتلئة. البيانات في GitHub وستحمل عند الفتح.",
 ghNotConnected:"GitHub غير متصل. أدخل الحساب والمستودع والرمز أعلاه.",ghConnected:"اتصل GitHub.",enterGithub:"أدخل الحساب والمستودع والرمز",
@@ -359,7 +364,7 @@ function utilCleanPhone(raw){let d=String(raw||'').replace(/[^0-9]/g,'');if(d.st
 function utilDays(a,b){try{return Math.round((new Date(b)-new Date(a))/(1000*60*60*24));}catch(e){return 999;}}
 /* ---------- db_ : التخزين المحلي فقط ---------- */
 const DB_KEY='pharmaDB';
-let DB={contacts:[],invoices:[],receipts:[],confirmed:[],deleted:[]};
+let DB={contacts:[],invoices:[],receipts:[],confirmed:[],deleted:[],admin_pin:null};
 /* عداد التعديل المحلي: به نعرف هل عندنا عمل لم يصل للمستودع، فلا ندفع الملف كله بلا تغيير.
    والحفظ بعد دمج بيانات الجهاز الآخر يؤجل أجزاء من الثانية ويجمع، لأن كتابة البيانات الضخمة في المتصفح مع كل دمج تبطئ الهاتف */
 let syncLocalRevision=0;let syncPushedRevision=-1;let dbSaveTimer=null;
@@ -368,7 +373,7 @@ function dbWriteLocal(){try{localStorage.setItem(DB_KEY,JSON.stringify(DB));}cat
 function dbSave(){clearTimeout(dbSaveTimer);dbSaveTimer=null;syncLocalRevision++;dbWriteLocal();}
 function dbSaveDeferred(){clearTimeout(dbSaveTimer);dbSaveTimer=setTimeout(()=>{dbSaveTimer=null;dbWriteLocal();},600);}
 function dbSaveFlush(){if(dbSaveTimer){clearTimeout(dbSaveTimer);dbSaveTimer=null;dbWriteLocal();}}
-function dbLoad(){try{const v=JSON.parse(localStorage.getItem(DB_KEY)||'null');if(v&&typeof v==='object'){DB.contacts=v.contacts||[];DB.invoices=v.invoices||[];DB.receipts=v.receipts||[];DB.confirmed=v.confirmed||[];DB.deleted=Array.isArray(v.deleted)?v.deleted:[];}}catch(e){}}
+function dbLoad(){try{const v=JSON.parse(localStorage.getItem(DB_KEY)||'null');if(v&&typeof v==='object'){DB.contacts=v.contacts||[];DB.invoices=v.invoices||[];DB.receipts=v.receipts||[];DB.confirmed=v.confirmed||[];DB.deleted=Array.isArray(v.deleted)?v.deleted:[];DB.admin_pin=syncNormAdminPin(v.admin_pin);}}catch(e){}}
 function dbSetContacts(l){DB.contacts=l;dbSave();} function dbSetInvoices(l){DB.invoices=l;dbSave();} function dbSetReceipts(l){DB.receipts=l;dbSave();} function dbSetConfirmed(l){DB.confirmed=l;dbSave();}
 /* ---------- draft_ : المسودة تبقى بعد التحديث ---------- */
 const DRAFT_KEY='pharma_draft';
@@ -453,7 +458,7 @@ async function ghTestOnce(){
 async function ghTestWithRetry(){let lastError=null;for(let attempt=1;attempt<=3;attempt++){try{return await ghTestOnce();}catch(e){lastError=e;if(e.message!=='TIMEOUT'&&e.message!=='FETCH_BLOCKED')throw e;if(attempt<3)await new Promise(r=>setTimeout(r,2000));}}throw lastError;}
 async function ghInitFromStorage(){const cfg=ghGetConfig();const oEl=document.getElementById('ghOwner');if(oEl&&cfg.owner)oEl.value=cfg.owner;const rEl=document.getElementById('ghRepo');if(rEl&&cfg.repo)rEl.value=cfg.repo;const bEl=document.getElementById('ghBranch');if(bEl&&cfg.branch)bEl.value=cfg.branch;const pEl=document.getElementById('ghPath');if(pEl&&cfg.path)pEl.value=cfg.path;ghState={connected:false,owner:'',repo:'',branch:'main',path:'data.json',token:''};if(!cfg.owner||!cfg.repo||!cfg.token){ghSetState(false,'ghNotConnected');return;}ghState={connected:false,owner:cfg.owner.trim(),repo:cfg.repo.trim(),branch:(cfg.branch||'main').trim(),path:(cfg.path||'data.json').trim(),token:cfg.token.trim()};try{await ghTestWithRetry();ghState.connected=true;ghSetState(true,'ghConnected');syncLoadShardState();syncPull();syncStartPolling();}catch(e){ghState={connected:false,owner:'',repo:'',branch:'main',path:'data.json',token:''};ghSetState(false,'',e.message);}}
 async function ghSaveAndTest(){const owner=(document.getElementById('ghOwner').value||'').trim();const repo=(document.getElementById('ghRepo').value||'').trim();const branch=(document.getElementById('ghBranch').value||'main').trim();const path=(document.getElementById('ghPath').value||'data.json').trim();const token=(document.getElementById('ghToken').value||'').trim().replace(/\s+/g,'');if(!owner||!repo||!token){utilToast(t('enterGithub'));return;}if(!token.startsWith('ghp_')&&!token.startsWith('github_pat_')&&!token.startsWith('gh_')){if(!confirm(t('tokenPrefixConfirm')))return;}ghState={connected:false,owner,repo,branch,path,token};try{await ghTestWithRetry();}catch(e){utilToast(t('testFailed',{msg:ghHuman(e.message)}));ghSetState(false,'',e.message);return;}let savedOk=true;try{localStorage.setItem('pharma_gh_owner',owner);localStorage.setItem('pharma_gh_repo',repo);localStorage.setItem('pharma_gh_branch',branch);localStorage.setItem('pharma_gh_path',path);localStorage.setItem('pharma_gh_token',token);}catch(e){savedOk=false;}if(savedOk){await ghInitFromStorage();}else{ghState={connected:true,owner:owner,repo:repo,branch:branch,path:path,token:token};ghSetState(true,'ghConnected');syncLoadShardState();syncPull();syncStartPolling();}if(ghState.connected){utilToast(t('ghSavedConnected'));try{document.getElementById('ghEditBox').style.display='none';}catch(e){}}else{utilToast(t('ghSavedButFailed'));}}
-function ghDisconnect(){if(!confirm(t('disconnectConfirm')))return;['pharma_gh_owner','pharma_gh_repo','pharma_gh_branch','pharma_gh_path','pharma_gh_token'].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});ghState={connected:false,owner:'',repo:'',branch:'main',path:'data.json',token:''};ghHeadCommitSha='';const ke=document.getElementById('ghToken');if(ke)ke.value='';ghSetState(false,'localMode');utilToast(t('localOnly'));}
+function ghDisconnect(){if(adminTempActivation&&ghState.connected)return;if(!confirm(t('disconnectConfirm')))return;['pharma_gh_owner','pharma_gh_repo','pharma_gh_branch','pharma_gh_path','pharma_gh_token'].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});ghState={connected:false,owner:'',repo:'',branch:'main',path:'data.json',token:''};ghHeadCommitSha='';const ke=document.getElementById('ghToken');if(ke)ke.value='';ghSetState(false,'localMode');utilToast(t('localOnly'));}
 /* ---------- sync_ : المزامنة عبر GitHub — دفع وسحب ودمج ---------- */
 let syncPulling=false; let syncTimer=null; let syncPushing=false;
 /* علامة الحذف: سجل صغير يقول إن عنصرا حذف عمدا، حتى لا يعيده الدمج من جهاز آخر */
@@ -475,6 +480,8 @@ function syncMergeRemote(remote){
   const rReceipts=Array.isArray(remote.receipts)?remote.receipts:[];
   const rConfirmed=Array.isArray(remote.confirmed)?remote.confirmed:[];
   const rDeleted=Array.isArray(remote.deleted)?remote.deleted:[];
+  const rAdminPin=syncNormAdminPin(remote.admin_pin);
+  if(rAdminPin){const localAdminPin=syncNormAdminPin(DB.admin_pin);if(!localAdminPin||rAdminPin.updated_at>localAdminPin.updated_at){DB.admin_pin=rAdminPin;changed=true;try{localStorage.removeItem('pharma_admin_pin');}catch(e){}}else if(localAdminPin.updated_at>rAdminPin.updated_at&&(localAdminPin.hash!==rAdminPin.hash||localAdminPin.salt!==rAdminPin.salt)){syncNeedsPush=true;}}
   const localContactByPhone={};DB.contacts.forEach(x=>localContactByPhone[x.phone_cleaned]=x);
   const localInvoiceById={};DB.invoices.forEach(x=>localInvoiceById[String(x.id)]=x);
   /* خريطة علامات الحذف: بحث واحد سريع لكل عنصر، بدل مسح قائمة الحذف كلها مع كل فاتورة وصيدلية */
@@ -606,6 +613,8 @@ function syncNormContacts(list){return (Array.isArray(list)?list:[]).map(x=>({ph
 function syncNormInvoices(list){return (Array.isArray(list)?list:[]).map(x=>({id:String(x.id),pharmacy_name:x.pharmacy_name||'',amount:Number(x.amount),date:x.date||'',paid:!!x.paid,created_at:x.created_at||'',updated_at:x.updated_at||x.created_at||''})).sort((a,b)=>a.id.localeCompare(b.id));}
 function syncNormReceipts(list){return (Array.isArray(list)?list:[]).map(x=>({id:String(x.id),date:x.date||'',amount:Number(x.amount),phone_raw:x.phone_raw||'',phone_cleaned:x.phone_cleaned||'',pharmacy_name:x.pharmacy_name||'',invoice_id:x.invoice_id||null,match_type:x.match_type||'',status:x.status||'',explanation:x.explanation||'',candidates:x.candidates||[],save_new_invoice:!!x.save_new_invoice,save_new_phone:!!x.save_new_phone,created_at:x.created_at||'',updated_at:x.updated_at||''})).sort((a,b)=>a.id.localeCompare(b.id));}
 function syncNormConfirmed(list){return (Array.isArray(list)?list:[]).map(x=>({id:String(x.id),date:x.date||'',amount:Number(x.amount),phone_raw:x.phone_raw||'',phone_cleaned:x.phone_cleaned||'',pharmacy_name:x.pharmacy_name||'',invoice_id:x.invoice_id||null,close_note:x.close_note||'',confirmed_at:x.confirmed_at||null,updated_at:x.updated_at||x.confirmed_at||''})).sort((a,b)=>a.id.localeCompare(b.id));}
+/* توحيد بصمة رمز الإدارة: ملح وبصمة ووقت، ولا يقبل شكل ناقص حتى لا يقفل الجهاز برمز مجهول */
+function syncNormAdminPin(x){if(!x||typeof x!=='object'||!x.salt||!x.hash)return null;return{salt:String(x.salt),hash:String(x.hash),updated_at:String(x.updated_at||'')};}
 function syncNormDeleted(list){return (Array.isArray(list)?list:[]).map(x=>({kind:x.kind||'',key:String(x.key),at:x.at||'',block_import:!!x.block_import})).sort((a,b)=>(a.kind+':'+a.key).localeCompare(b.kind+':'+b.key));}
 /* اسم جزء الفواتير الأسبوعي: الأسبوع الأول أيام 1-7، والثاني 8-14، وهكذا حتى الخامس */
 function syncInvoiceShardName(dateStr){
@@ -627,7 +636,7 @@ function syncBuildShards(){
   const shards=new Map();
   const add=(name,kind,canonical)=>shards.set(ghShardPath(name),{name:name,kind:kind,canonical:canonical});
   add('contacts.json','contacts',{items:syncNormContacts(DB.contacts)});
-  add('pending.json','pending',{receipts:syncNormReceipts(DB.receipts),deleted:syncNormDeleted(DB.deleted)});
+  add('pending.json','pending',{receipts:syncNormReceipts(DB.receipts),deleted:syncNormDeleted(DB.deleted),admin_pin:syncNormAdminPin(DB.admin_pin)});
   const invGroups=new Map();
   (DB.invoices||[]).forEach(x=>{const n=syncInvoiceShardName(x.date);if(!invGroups.has(n))invGroups.set(n,[]);invGroups.get(n).push(x);});
   invGroups.forEach((items,name)=>add(name,'invoices',{items:syncNormInvoices(items)}));
@@ -646,7 +655,7 @@ function syncBuildShards(){
 function syncShardRemoteData(name,data){
   if(!data||typeof data!=='object')return null;
   if(name==='contacts.json')return{contacts:Array.isArray(data.items)?data.items:[]};
-  if(name==='pending.json')return{receipts:Array.isArray(data.receipts)?data.receipts:[],deleted:Array.isArray(data.deleted)?data.deleted:[]};
+  if(name==='pending.json')return{receipts:Array.isArray(data.receipts)?data.receipts:[],deleted:Array.isArray(data.deleted)?data.deleted:[],admin_pin:data.admin_pin||null};
   if(name.indexOf('invoices-')===0)return{invoices:Array.isArray(data.items)?data.items:[]};
   if(name.indexOf('confirmed-')===0)return{confirmed:Array.isArray(data.items)?data.items:[]};
   return null;
@@ -655,7 +664,7 @@ function syncShardRemoteData(name,data){
 function syncRemoteShardHash(name,data){
   let canonical=null;
   if(name==='contacts.json')canonical={items:syncNormContacts(data&&data.items)};
-  else if(name==='pending.json')canonical={receipts:syncNormReceipts(data&&data.receipts),deleted:syncNormDeleted(data&&data.deleted)};
+  else if(name==='pending.json')canonical={receipts:syncNormReceipts(data&&data.receipts),deleted:syncNormDeleted(data&&data.deleted),admin_pin:syncNormAdminPin(data&&data.admin_pin)};
   else if(name.indexOf('invoices-')===0)canonical={items:syncNormInvoices(data&&data.items)};
   else if(name.indexOf('confirmed-')===0)canonical={items:syncNormConfirmed(data&&data.items)};
   return canonical?syncHashText(JSON.stringify(canonical)):'';
@@ -718,6 +727,7 @@ async function syncPushInternal(){
   for(let attempt=1;attempt<=5;attempt++){
     try{
       const fetched=await syncFetchRemote(false);
+      adminPinMigrateLocal();
       const shards=syncBuildShards();
       const dirty=[];
       shards.forEach((shard,path)=>{
@@ -761,6 +771,7 @@ async function syncPush(){
       syncPushedRevision=revisionAtStart;
       if(syncLocalRevision===revisionAtStart)syncNeedsPush=false;
       syncBadgeUpdate('synced');
+      adminSyncActivated();
     }
   }catch(e){
     syncBadgeUpdate('syncFailed');
@@ -778,11 +789,15 @@ async function syncPull(force){
   syncPulling=true;
   try{
     const fetched=await syncFetchRemote(force);
-    const localDirty=fetched.needsLayout||syncNeedsPush||syncLocalRevision!==syncPushedRevision;
+    const pinMigrated=adminPinMigrateLocal();
+    const localDirty=pinMigrated||fetched.needsLayout||syncNeedsPush||syncLocalRevision!==syncPushedRevision;
     if(localDirty){
       syncPulling=false;syncPushQueued=false;
-      return await syncPush();
+      const pushed=await syncPush();
+      if(pushed)adminSyncActivated();
+      return pushed;
     }
+    adminSyncActivated();
     return true;
   }catch(e){return false;}
   finally{
@@ -1326,7 +1341,7 @@ function uiApplyLang(){
 }
 /* تبديل اللغة وحفظها في هذا الجهاز وحده، والقائمة تبقى مفتوحة ليرى المستخدم التغيير */
 function uiToggleLang(){uiLang=(uiLang==='ar'?'fr':'ar');try{localStorage.setItem('pharma_lang',uiLang);}catch(e){}uiApplyLang();uiRenderAll();}
-function uiShowView(name){uiHideAdminLink();document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));const el=document.getElementById('view-'+name);if(el)el.classList.add('active');document.querySelectorAll('.side-link').forEach(b=>b.classList.toggle('active',b.dataset.view===name));uiCloseSidebar();window.scrollTo({top:0});try{localStorage.setItem('pharma_last_view',name);}catch(e){}uiRenderAll();if(name==='receipt'){setTimeout(()=>{const a=document.getElementById('rAmount');if(a)a.focus();},80);}if(name==='settings'){document.getElementById('adminLockCard').style.display='block';document.getElementById('adminPanel').style.display='none';}}
+function uiShowView(name){uiHideAdminLink();document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));const el=document.getElementById('view-'+name);if(el)el.classList.add('active');document.querySelectorAll('.side-link').forEach(b=>b.classList.toggle('active',b.dataset.view===name));uiCloseSidebar();window.scrollTo({top:0});try{localStorage.setItem('pharma_last_view',name);}catch(e){}uiRenderAll();if(name==='receipt'){setTimeout(()=>{const a=document.getElementById('rAmount');if(a)a.focus();},80);}if(name==='settings'){adminLock();}}
 let uiTapCount=0,uiTapTimer=null;
 /* خمس ضغطات متتالية على العنوان تظهر زر الإدارة في القائمة، ولا تفتح الإدارة مباشرة */
 function uiTitleTap(){uiTapCount++;clearTimeout(uiTapTimer);uiTapTimer=setTimeout(()=>{uiTapCount=0;},1500);if(uiTapCount>=5){uiTapCount=0;uiRevealAdmin();}}
@@ -1392,7 +1407,105 @@ function uiRenderAll(){
   }
 }
 /* ---------- admin_ ---------- */
-function adminUnlock(){const v=(document.getElementById('adminPinInput').value||'').trim();let pin='1234';try{pin=localStorage.getItem('pharma_admin_pin')||'1234';}catch(e){}if(v!==pin){utilToast(t('wrongCode'));return;}document.getElementById('adminLockCard').style.display='none';document.getElementById('adminPanel').style.display='block';adminRefreshInfo();adminInvoicesPreview();}
+/* جلسة التفعيل المؤقتة: تفتح بالرقم المؤقت في جهاز لم يصله رمز باقي الأجهزة بعد،
+   وغايتها ربط GitHub فقط، فلا حذف ولا استيراد ولا تغيير رمز فيها */
+let adminTempActivation=false;
+const ADMIN_TEMP_CODE='12346666';
+/* الرقم المؤقت يعمل قبل أول تفعيل ناجح فقط، وبعده يموت ولو لم يصل رمز مزامن لسبب ما */
+function adminTempAllowed(){
+  try{return localStorage.getItem('pharma_sync_activated')!=='1';}catch(e){return true;}
+}
+/* إظهار أقسام الإدارة الكاملة أو إخفاؤها بحسب نوع الجلسة، وملاحظة التفعيل تظهر في المؤقتة وحدها */
+function adminApplyMode(){
+  const temp=adminTempActivation;
+  ['adminDataButtons','adminFullBox'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=temp?'none':'';});
+  const note=document.getElementById('adminTempNote');if(note)note.style.display=temp?'block':'none';
+}
+/* قفل الإدارة وإنهاء جلسة التفعيل، وتصفير خانة الرمز حتى لا يبقى مكتوبا */
+function adminLock(){
+  adminTempActivation=false;
+  const input=document.getElementById('adminPinInput');if(input)input.value='';
+  const lock=document.getElementById('adminLockCard');if(lock)lock.style.display='block';
+  const panel=document.getElementById('adminPanel');if(panel)panel.style.display='none';
+  adminApplyMode();
+}
+/* بمجرد نجاح المزامنة ووصول رمز باقي الأجهزة نخرج من الإدارة وحدنا إلى الرئيسية،
+   ويموت الرقم المؤقت في هذا الجهاز، فلا يعود صاحبه إلى الحذف من خانة الإدارة */
+function adminSyncActivated(){
+  if(!adminTempActivation)return false;
+  if(!syncNormAdminPin(DB.admin_pin))return false;
+  try{localStorage.setItem('pharma_sync_activated','1');}catch(e){}
+  dbSaveFlush();
+  const settings=document.getElementById('view-settings');
+  const inSettings=!!(settings&&settings.classList&&settings.classList.contains('active'));
+  adminLock();
+  if(inSettings)uiShowView('home');
+  utilToast(t('syncActivatedAdminClosed'));
+  return true;
+}
+/* بصمة الرمز بملحه، مكررة الحساب: بها نتحقق من الرمز دون حفظه نفسه في الجهاز أو المستودع */
+function adminPinHash(pin,salt){
+  let h1=0x811c9dc5;let h2=5381;let h3=0x9e3779b9;
+  const str=salt+'|'+pin+'|erp-pharma-admin';
+  for(let round=0;round<5000;round++){
+    for(let i=0;i<str.length;i++){const c=str.charCodeAt(i)+round;h1=Math.imul(h1^c,0x01000193);h2=Math.imul(h2,33)^c;h3=Math.imul(h3^(c+(h1>>>13)),0x85ebca6b);h3^=h3>>>13;}
+  }
+  return [h1,h2,h3].map(h=>(h>>>0).toString(16).padStart(8,'0')).join('');
+}
+/* صنع بصمة رمز جديد بملح جديد ووقت التغيير، وبالوقت نحسم تعارض تغييرين من جهازين */
+function adminPinMake(pin){
+  const salt=Date.now().toString(36)+Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,10);
+  return {salt:salt,hash:adminPinHash(pin,salt),updated_at:new Date().toISOString()};
+}
+/* التحقق من رمز مدخل بمقارنة بصمته بالبصمة المزامنة، دون معرفة الرمز الأصلي */
+function adminPinVerify(pin,record){
+  const r=syncNormAdminPin(record);
+  return !!r&&adminPinHash(pin,r.salt)===r.hash;
+}
+/* نشر رمز هذا الجهاز القديم وحده أول مرة، إن لم يصل رمز مزامن من جهاز آخر بعد.
+   لا ينشر الرقم المؤقت، لأن غياب الرمز المحلي معناه أن المستخدم لم يغيره في هذا الجهاز */
+function adminPinMigrateLocal(){
+  if(syncNormAdminPin(DB.admin_pin))return false;
+  let pin='';try{pin=localStorage.getItem('pharma_admin_pin')||'';}catch(e){}
+  if(!pin)return false;
+  DB.admin_pin=adminPinMake(pin);
+  try{localStorage.removeItem('pharma_admin_pin');}catch(e){}
+  dbSave();
+  return true;
+}
+/* فتح الإدارة: بالرمز المزامن إن وصل، وإلا برمز هذا الجهاز القديم،
+   وإلا بالرقم المؤقت في جهاز جديد لم تفعل مزامنته بعد، وجلسة المؤقت للتفعيل فقط */
+function adminUnlock(){
+  const v=(document.getElementById('adminPinInput').value||'').trim();
+  const synced=syncNormAdminPin(DB.admin_pin);
+  let legacy='';try{legacy=localStorage.getItem('pharma_admin_pin')||'';}catch(e){}
+  let ok=false;let temp=false;
+  if(synced){ok=adminPinVerify(v,synced);if(ok){try{localStorage.removeItem('pharma_admin_pin');}catch(e){}}}
+  else if(legacy){ok=(v===legacy);}
+  else if(adminTempAllowed()){temp=(v===ADMIN_TEMP_CODE);ok=temp;}
+  if(!ok){utilToast(t('wrongCode'));return;}
+  adminTempActivation=temp;
+  document.getElementById('adminPinInput').value='';
+  document.getElementById('adminLockCard').style.display='none';
+  document.getElementById('adminPanel').style.display='block';
+  adminApplyMode();
+  adminRefreshInfo();
+  if(!temp)adminInvoicesPreview();
+}
+/* تغيير رمز الإدارة: تحفظ بصمته في البيانات وتدفع بالمزامنة، فتأخذه الأجهزة الأخرى وحدها */
+function adminChangePin(){
+  if(adminTempActivation)return;
+  const a=(document.getElementById('adminPinNew1').value||'').trim();
+  const b=(document.getElementById('adminPinNew2').value||'').trim();
+  if(a.length<4||!/^\d+$/.test(a)){utilToast(t('adminCodeTooShort'));return;}
+  if(a!==b){utilToast(t('adminCodeMismatch'));return;}
+  DB.admin_pin=adminPinMake(a);
+  try{localStorage.removeItem('pharma_admin_pin');}catch(e){}
+  dbSave();
+  document.getElementById('adminPinNew1').value='';document.getElementById('adminPinNew2').value='';
+  syncPush();
+  utilToast(t('adminCodeChanged'));
+}
 function adminRefreshInfo(){const cfg=ghGetConfig();const st=document.getElementById('ghStateLabel');const mk=document.getElementById('ghRepoMasked');const sa=document.getElementById('ghStatusAdmin');if(st)st.textContent=(cfg.owner&&cfg.repo&&cfg.token)?(ghState.connected?t('connected'):t('savedPendingFailed')):t('local');if(mk)mk.textContent=cfg.owner&&cfg.repo?(cfg.owner+'/'+cfg.repo):'—';if(sa)sa.textContent=cfg.token?t('ghSettingsSaved'):t('ghSettingsNotSaved');const oe=document.getElementById('ghOwner');if(oe&&cfg.owner&&!oe.value&&document.activeElement!==oe)oe.value=cfg.owner;const re=document.getElementById('ghRepo');if(re&&cfg.repo&&!re.value&&document.activeElement!==re)re.value=cfg.repo;}
 function adminCopySql(){utilToast(t('noSql'));}
 /* قيمة الأسبوع الحالي بصيغة خانة الأسبوع، لتكون جاهزة عند اختيار أسبوع محدد */
@@ -1406,6 +1519,7 @@ function adminInvoicesPreview(){const box=document.getElementById('adminInvPrevi
 /* حذف الفواتير المحددة دفعة واحدة: علامة حذف لكل رقم حتى لا ترجع من الجهاز الآخر،
    والمؤكدات تبقى سجلا، والإيصال المعلق المرتبط بفاتورة محذوفة يفك رابطه ولا يحذف */
 function adminDeleteInvoices(){
+  if(adminTempActivation)return;
   const sel=adminInvoicesSelection();
   if(sel.period==='week'&&!sel.range){utilToast(t('chooseWeek'));return;}
   if(!sel.list.length){utilToast(t('noInvoicesToDelete'));return;}
@@ -1428,8 +1542,8 @@ function adminDeleteInvoices(){
 /* ---------- data_ ---------- */
 /* تنزيل متوافق: نضيف الرابط للصفحة قبل الضغط، لأن بعض المتصفحات تتجاهل رابطا غير موجود فيها */
 function dataDownload(blob,filename){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>{try{URL.revokeObjectURL(url);}catch(e){}},4000);}
-function dataExport(){dataDownload(new Blob([JSON.stringify(DB)],{type:'application/json'}),'erp-pharma-backup-'+utilToday()+'.json');}
-function dataImportClick(){document.getElementById('importFile').click();}
+function dataExport(){if(adminTempActivation)return;dataDownload(new Blob([JSON.stringify(DB)],{type:'application/json'}),'erp-pharma-backup-'+utilToday()+'.json');}
+function dataImportClick(){if(adminTempActivation)return;document.getElementById('importFile').click();}
 /* ---------- kb_ : لوحة المفاتيح ---------- */
 function kbInit(){document.addEventListener('keydown',function(e){
   const tag=(document.activeElement&&document.activeElement.tagName)||'';
@@ -1462,7 +1576,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const rDate=document.getElementById('rDate');if(rDate)rDate.addEventListener('change',()=>{draftSave();uiRenderAll();});
   const csv=document.getElementById('csvFile');if(csv)csv.addEventListener('change',()=>{const file=csv.files[0];if(!file)return;const rd=new FileReader();rd.onload=()=>{const lines=String(rd.result||'').split(/\r?\n/).filter(l=>l.trim());let addedCsv=0;const existingPhones=new Set(DB.contacts.map(c=>c.phone_cleaned));lines.forEach((line,idx)=>{if(idx===0&&/pharmacy|pharmacie/i.test(line))return;const parts=line.split(',').map(s=>s.trim().replace(/^"|"$/g,''));if(parts.length<2)return;let name='',phone='';if(/^\d/.test(parts[0])){phone=parts[0];name=parts[1]||'';}else{name=parts[0];phone=parts[1]||'';}const cleaned=utilCleanPhone(phone);if(!name||!cleaned)return;if(existingPhones.has(cleaned))return;syncUnmarkDeleted('contact',cleaned);const nowCsv=new Date().toISOString();DB.contacts.push({pharmacy_name:name,phone_cleaned:cleaned,phone_raw:phone,owner_name:'',created_at:nowCsv,updated_at:nowCsv});existingPhones.add(cleaned);addedCsv++;});if(addedCsv){dbSave();syncPush();}uiRenderAll();utilToast(t('pharmaciesImported',{n:addedCsv}));};rd.readAsText(file);});
   const xls=document.getElementById('xlsxFile');if(xls)xls.addEventListener('change',()=>{const file=xls.files[0];if(!file)return;const rd=new FileReader();rd.onload=(e)=>{try{if(typeof XLSX==='undefined'){utilToast(t('excelLibMissing'));return;}const wb=XLSX.read(e.target.result,{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(ws,{header:1});let addedInv=0,skippedDup=0;const existingInvoiceIds=new Set(DB.invoices.map(i=>invoicesIdKey(i.id)));const blockedInvoiceIds=new Set((DB.deleted||[]).filter(d=>d&&d.kind==='invoice'&&d.block_import).map(d=>invoicesIdKey(d.key)));rows.forEach((row,idx)=>{if(idx===0)return;if(!row||row.length<4)return;const id=String(row[0]||'').trim();const name=String(row[1]||'').trim();const amount=Number(row[2]);const date=invoicesNormImportDate(row[3]);if(!id||!name||!amount||!date)return;const idKey=invoicesIdKey(id);if(existingInvoiceIds.has(idKey)||blockedInvoiceIds.has(idKey)){skippedDup++;return;}syncUnmarkDeleted('invoice',id);const nowInv=new Date().toISOString();DB.invoices.push({id,pharmacy_name:name,amount,date,paid:false,created_at:nowInv,updated_at:nowInv});existingInvoiceIds.add(idKey);addedInv++;});if(addedInv){dbSave();syncPush();}uiRenderAll();utilToast(skippedDup?t('invoicesImportedSkipped',{n:addedInv,skipped:skippedDup}):t('invoicesImported',{n:addedInv}));}catch(err){utilToast(t('invalidExcel'));}};rd.readAsArrayBuffer(file);});
-  const imp=document.getElementById('importFile');if(imp)imp.addEventListener('change',()=>{const file=imp.files[0];if(!file)return;const rd=new FileReader();rd.onload=()=>{try{const v=JSON.parse(rd.result);if(v&&typeof v==='object'){DB.contacts=v.contacts||[];DB.invoices=v.invoices||[];DB.receipts=v.receipts||[];DB.confirmed=v.confirmed||[];DB.deleted=Array.isArray(v.deleted)?v.deleted:[];dbSave();uiRenderAll();syncPush();utilToast(t('importDone'));}}catch(e){utilToast(t('invalidFile'));}};rd.readAsText(file);});
+  const imp=document.getElementById('importFile');if(imp)imp.addEventListener('change',()=>{const file=imp.files[0];if(!file)return;const rd=new FileReader();rd.onload=()=>{try{const v=JSON.parse(rd.result);if(v&&typeof v==='object'){DB.contacts=v.contacts||[];DB.invoices=v.invoices||[];DB.receipts=v.receipts||[];DB.confirmed=v.confirmed||[];DB.deleted=Array.isArray(v.deleted)?v.deleted:[];DB.admin_pin=syncNormAdminPin(v.admin_pin)||syncNormAdminPin(DB.admin_pin);dbSave();uiRenderAll();syncPush();utilToast(t('importDone'));}}catch(e){utilToast(t('invalidFile'));}};rd.readAsText(file);});
   kbInit();
 });
 /* ---------- التشغيل ---------- */
