@@ -94,7 +94,7 @@ details pre{text-align:start}
 <button class="side-link" data-view="invoices" onclick="uiShowView('invoices')" data-i18n="invoices">Factures</button>
 <button class="side-link" data-view="confirmed" onclick="uiShowView('confirmed')" data-i18n="confirmed">Validés</button>
 <button id="adminLink" class="side-link" data-view="settings" onclick="uiShowView('settings')" data-i18n="admin" style="display:none">Admin</button>
-<p class="muted"><span data-i18n="pharmacies">Pharmacies</span>: <b id="sideContacts">0</b> • <span data-i18n="invoices">Factures</span>: <b id="sideInvoices">0</b></p><p class="muted">Version FR8</p>
+<p class="muted"><span data-i18n="pharmacies">Pharmacies</span>: <b id="sideContacts">0</b> • <span data-i18n="invoices">Factures</span>: <b id="sideInvoices">0</b></p><p class="muted">Version FR10</p>
 </aside>
 <main>
 <section id="view-home" class="view active"><div class="card"><h2 data-i18n="home">Accueil</h2><p id="homeTodayBox" class="muted">—</p><div class="row buttons"><button class="btn" onclick="uiShowView('receipt')" data-i18n="newReceipt">Nouveau reçu</button><button class="btn-outline" onclick="uiShowView('contacts')" data-i18n="pharmacies">Pharmacies</button></div></div>
@@ -121,7 +121,7 @@ details pre{text-align:start}
 <div class="row" style="margin-top:8px"><div><label data-i18n="amountMru">Montant MRU</label><input id="invAmountInput" class="ltr-input" type="number" inputmode="numeric" placeholder="Montant" data-i18n-ph="amount"></div><div><label data-i18n="date">Date</label><input id="invDateInput" type="date"></div></div>
 <div class="row" style="margin-top:8px"><div><label data-i18n="status">Statut</label><select id="invPaidInput"><option value="0" data-i18n="open">Ouverte</option><option value="1" data-i18n="closed">Fermée</option></select></div><div style="display:flex;align-items:flex-end;gap:8px"><button id="invoicesSaveBtn" class="btn" onclick="invoicesSave()" data-i18n="addInvoice">Ajouter facture</button><button id="invoicesCancelEditBtn" class="btn-outline" style="display:none" onclick="invoicesCancelEdit()" data-i18n="cancel">Annuler</button></div></div>
 <div style="margin-top:14px"><label data-i18n="importExcel">Import Excel: N° | Pharmacie | Montant | Date</label><input id="xlsxFile" type="file" accept=".xlsx,.xls,.csv"></div>
-<div style="margin-top:10px" class="row"><div><input id="invSearch" dir="auto" placeholder="Recherche nom, N° ou montant" data-i18n-ph="searchNameNumberAmount" oninput="uiRenderSoon()"></div><div><input id="invMonth" type="month" oninput="uiRenderSoon()"></div></div>
+<div style="margin-top:10px" class="row"><div><input id="invSearch" dir="auto" placeholder="Recherche nom, N° ou montant" data-i18n-ph="searchNameNumberAmount" oninput="uiRenderSoon()"></div><div><input id="invMonth" type="month" oninput="uiRenderSoon()"></div></div><div id="invoiceAmountBox"></div>
 <div class="row buttons" style="margin-top:10px"><button class="btn-outline" onclick="invoicesExportMonth()" data-i18n="exportMonth">Exporter le mois (CSV)</button><button class="btn-outline" onclick="invoicesClearMonth()" data-i18n="clearMonthFilter">Effacer filtre mois</button></div>
 <div id="invoicesList" style="margin-top:12px"></div></div></section>
 
@@ -223,7 +223,7 @@ confirmedAdded:"Validé ajouté",deleteConfirmedConfirm:"Supprimer ce validé ?"
 liveNearInvoice:"facture proche {amount}",liveGap:"écart {diff}",liveNoOpenBefore:"aucune facture ouverte avant la date",liveOpenInvoices:"factures ouvertes {n}",
 receiptDate:"Date du reçu",dateFormat:"AAAA-MM-JJ",phoneRegistered:"Téléphone enregistré",openInvoices:"factures ouvertes",
 phoneNotRegistered:"Téléphone {phone} non enregistré. Cliquez une proposition ou écrivez la pharmacie.",
-proposalsByAmount:"Propositions par montant, de la plus proche à la plus loin. Cliquez pour lier:",noProposalBefore:"Aucune proposition: aucune facture ouverte avant cette date.",
+proposalsByAmount:"Propositions par montant (ouvertes, 14 jours, écart 10 max, puis 5 exactes plus anciennes), plus récentes d'abord. Cliquez pour lier:",noProposalBefore:"Aucune proposition: aucune facture ouverte des 14 jours avant cette date avec écart 10 max, ni exacte plus ancienne.",pagePrev:"Précédent",pageNext:"Suivant",pageOf:"Page {page}/{pages} • {total}",farExact:"exacte ancienne",invoiceProposalsByAmount:"Propositions par montant (ouvertes, 14 jours, écart 10 max, puis 5 exactes plus anciennes), plus récentes d'abord. Cliquez pour afficher:",noInvoiceProposalAmount:"Aucune proposition par montant: aucune facture ouverte des 14 derniers jours avec écart 10 max, ni exacte plus ancienne.",
 openInvoicesPharmacy:"Factures ouvertes de cette pharmacie:",noOpenPharmacy:"Aucune facture ouverte pour cette pharmacie.",
 pharmaciesFromInvoices:"Pharmacies des factures. Tab puis Entrée:",noPharmacyNameUnassigned:"Aucune pharmacie à ce nom dans les factures. Entrée = Non affecté.",
 openCount:"Ouvertes: {n}",today:"Aujourd’hui",validatedToday:"Validés aujourd’hui",total:"Total",pending:"En attente",
@@ -294,7 +294,7 @@ confirmedAdded:"أضيف المؤكد",deleteConfirmedConfirm:"حذف هذا ا�
 liveNearInvoice:"فاتورة قريبة {amount}",liveGap:"الفرق {diff}",liveNoOpenBefore:"لا فاتورة مفتوحة قبل التاريخ",liveOpenInvoices:"فواتير مفتوحة {n}",
 receiptDate:"تاريخ الإيصال",dateFormat:"السنة-الشهر-اليوم",phoneRegistered:"الهاتف مسجل",openInvoices:"الفواتير المفتوحة",
 phoneNotRegistered:"الهاتف {phone} غير مسجل. اضغط اقتراحا أو اكتب الصيدلية.",
-proposalsByAmount:"الاقتراحات بالمبلغ، من الأقرب إلى الأبعد. اضغط للربط:",noProposalBefore:"لا اقتراح: لا فاتورة مفتوحة قبل هذا التاريخ.",
+proposalsByAmount:"الاقتراحات بالمبلغ (مفتوحة، آخر أسبوعين، الفرق 10 على الأكثر، ثم خمس موافقات أبعد)، الأحدث أولا. اضغط للربط:",noProposalBefore:"لا اقتراح: لا فاتورة مفتوحة في الأسبوعين قبل هذا التاريخ بفرق 10 على الأكثر، ولا موافقة أبعد.",pagePrev:"السابق",pageNext:"التالي",pageOf:"صفحة {page}/{pages} • {total}",farExact:"موافقة بعيدة",invoiceProposalsByAmount:"الاقتراحات بالمبلغ (مفتوحة، آخر أسبوعين، الفرق 10 على الأكثر، ثم خمس موافقات أبعد)، الأحدث أولا. اضغط للإظهار:",noInvoiceProposalAmount:"لا اقتراح بالمبلغ: لا فاتورة مفتوحة في آخر أسبوعين بفرق 10 على الأكثر، ولا موافقة أبعد.",
 openInvoicesPharmacy:"فواتير هذه الصيدلية المفتوحة:",noOpenPharmacy:"لا فاتورة مفتوحة لهذه الصيدلية.",
 pharmaciesFromInvoices:"صيدليات الفواتير. Tab ثم Enter:",noPharmacyNameUnassigned:"لا صيدلية بهذا الاسم في الفواتير. Enter = غير مخصص.",
 openCount:"المفتوحة: {n}",today:"اليوم",validatedToday:"مؤكدات اليوم",total:"المجموع",pending:"المعلقة",
@@ -890,28 +890,100 @@ function contactsDelete(phone){
   dbSave();uiRenderAll();syncPush();utilToast(t('pharmacyDeleted'));
 }
 /* ---------- invoices_ ---------- */
-/* ترتيب المرشحين بقرب المبلغ وحده، بلا نقاط وبلا أولوية لقرب التاريخ أبدا:
-   الأقرب مبلغا أولا ولو كان أبعد تاريخا، لأن مبلغا بعيدا لا يجزم به قرب يومه.
-   التاريخ يفصل فقط إن تساوى فرق المبلغ تماما، والفاتورة بعد تاريخ الإيصال لا تقترح أصلا.
-   إن عرف الهاتف صيدليته تقدمت فواتيرها مرتبة بقرب المبلغ، لأن الهوية يقين لا قرب تاريخ.
-   تظهر الأقرب خمسة دائما مع فرق كل واحدة مكتوبا، ليحكم المستخدم بنفسه إن كان الفرق بعيدا */
+/* حدود اقتراحات المبلغ: عشرون قريبة، خمسة في الصفحة، آخر أسبوعين، والفرق عشرة على الأكثر،
+   ثم خمس موافقات بعيدة بالضبط أو بفرق أقل من واحد، حتى ستين يوما قبل المرجع لا أبعد */
+const AMOUNT_SUGGESTION_LIMIT=20;
+const AMOUNT_SUGGESTION_PAGE_SIZE=5;
+const AMOUNT_SUGGESTION_DAYS=14;
+const AMOUNT_SUGGESTION_MAX_DIFF=10;
+const AMOUNT_SUGGESTION_FAR_LIMIT=5;
+const AMOUNT_SUGGESTION_FAR_DAYS=60;
+const AMOUNT_SUGGESTION_FAR_MAX_DIFF=1;
+let liveAmountPage=0;let liveAmountKey='';
+let invoiceAmountPage=0;let invoiceAmountKey='';
+/* تاريخ قبل تاريخ مرجعي بعدد أيام، بصيغة الفواتير نفسها، لحساب حد الأسبوعين بلا أثر للمنطقة الزمنية */
+function utilDateMinusDays(dateStr,days){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr||'').slice(0,10));
+  if(!m)return '';
+  const d=new Date(Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3])-Number(days||0)));
+  return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');
+}
+/* ترتيب اقتراحات المبلغ: صيدلية الهاتف المعروفة أولا لأن الهوية يقين، ثم الأحدث تاريخا،
+   فإن تساوى التاريخ فالأقرب مبلغا، حتى لا يقدم موافق بعيد التاريخ على قريب بفرق عشرة على الأكثر */
 function invoicesCandidateBefore(a,b){
   if(a.byPhone!==b.byPhone)return a.byPhone;
+  const ad=String(a.inv.date||''),bd=String(b.inv.date||'');
+  if(ad!==bd)return ad>bd;
   if(a.diff!==b.diff)return a.diff<b.diff;
-  return String(a.inv.date||'')>String(b.inv.date||'');
+  return String(a.inv.id||'')<String(b.inv.id||'');
 }
-function invoicesBest(amount,receiptDate,phonePharmacy){
+/* إدخال مرشح في قائمة مرتبة قصيرة بحدها، حتى لا نرتب آلاف الفواتير كلها لأجل عشرين اقتراحا */
+function amountSuggestionInsert(list,item,max){
+  let pos=list.length;
+  while(pos>0&&invoicesCandidateBefore(item,list[pos-1]))pos--;
+  if(pos<max){list.splice(pos,0,item);if(list.length>max)list.pop();}
+}
+/* اقتراحات المبلغ بشروطها: عشرون قريبة مفتوحة، لا بعد المرجع ولا أقدم من أسبوعين قبله، والفرق عشرة على الأكثر.
+   ثم زيادة بعيدة: خمس موافقات بالضبط أو بفرق أقل من واحد لم تدخل العشرين، مفتوحة، الأحدث أولا،
+   حتى ستين يوما قبل المرجع، لأن الفواتير كثيرة وقد تنفد العشرون قبل موافقة ليست بعيدة جدا */
+function invoicesAmountSuggestions(amount,refDate,phonePharmacy,limit){
+  const max=Number(limit)||AMOUNT_SUGGESTION_LIMIT;
+  const fromDate=utilDateMinusDays(refDate,AMOUNT_SUGGESTION_DAYS);
+  const farFromDate=utilDateMinusDays(refDate,AMOUNT_SUGGESTION_FAR_DAYS);
   const best=[];
+  if(!(Number(amount)>0)||!fromDate||!farFromDate)return best;
   for(const inv of DB.invoices){
-    if(inv.paid||(inv.date&&inv.date>receiptDate))continue;
+    const invDate=String(inv.date||'').slice(0,10);
+    if(inv.paid||!invDate||invDate>refDate||invDate<fromDate)continue;
     const diff=Math.abs(Number(inv.amount)-Number(amount));
-    const item={inv:inv,diff:diff,byPhone:!!(phonePharmacy&&inv.pharmacy_name===phonePharmacy),score:-diff};
-    let pos=best.length;
-    while(pos>0&&invoicesCandidateBefore(item,best[pos-1]))pos--;
-    if(pos<5){best.splice(pos,0,item);if(best.length>5)best.pop();}
+    if(!(diff<=AMOUNT_SUGGESTION_MAX_DIFF+0.000001))continue;
+    amountSuggestionInsert(best,{inv:inv,diff:diff,byPhone:!!(phonePharmacy&&inv.pharmacy_name===phonePharmacy),score:-diff,far:false},max);
   }
-  return best;
+  const nearIds=new Set(best.map(x=>String(x.inv.id)));
+  const far=[];
+  for(const inv of DB.invoices){
+    const invDate=String(inv.date||'').slice(0,10);
+    if(inv.paid||!invDate||invDate>refDate||invDate<farFromDate||nearIds.has(String(inv.id)))continue;
+    const diff=Math.abs(Number(inv.amount)-Number(amount));
+    if(!(diff<AMOUNT_SUGGESTION_FAR_MAX_DIFF))continue;
+    amountSuggestionInsert(far,{inv:inv,diff:diff,byPhone:!!(phonePharmacy&&inv.pharmacy_name===phonePharmacy),score:-diff,far:true},AMOUNT_SUGGESTION_FAR_LIMIT);
+  }
+  return best.concat(far);
 }
+/* مرشحو الإيصال بالمبلغ: الاقتراحات نفسها بعشرين، وتاريخ الإيصال المحدد هو المرجع */
+function invoicesBest(amount,receiptDate,phonePharmacy){
+  return invoicesAmountSuggestions(amount,receiptDate,phonePharmacy,AMOUNT_SUGGESTION_LIMIT);
+}
+/* قراءة بحث الفواتير مبلغا إن كان رقما وحده، بمسافات أو فاصلة عشرية، وإلا فهو بحث اسم أو رقم */
+function utilAmountQuery(q){
+  const raw=String(q||'').trim().replace(/\s+/g,'').replace(',','.');
+  return /^\d+(\.\d+)?$/.test(raw)?Number(raw):0;
+}
+/* تقطيع الاقتراحات صفحات من خمسة، مع تثبيت الصفحة داخل الحدود إن نقصت النتائج */
+function amountPageSlice(items,page){
+  const pages=Math.max(1,Math.ceil(items.length/AMOUNT_SUGGESTION_PAGE_SIZE));
+  const safePage=Math.min(Math.max(0,Number(page)||0),pages-1);
+  return {pageItems:items.slice(safePage*AMOUNT_SUGGESTION_PAGE_SIZE,(safePage+1)*AMOUNT_SUGGESTION_PAGE_SIZE),page:safePage,pages:pages,total:items.length};
+}
+/* أزرار تنقل الصفحات بنفس أزرار البرنامج، وتظهر فقط إن زادت الاقتراحات على صفحة */
+function amountPaginationHtml(kind,page,pages,total){
+  if(pages<=1)return '';
+  const fn=(kind==='live'?'liveAmountPageMove':'invoiceAmountPageMove');
+  return '<div style="display:flex;gap:8px;align-items:center;margin:8px 0"><button type="button" class="btn-outline" style="flex:1" '+(page<=0?'disabled ':'')+'onclick="'+fn+'(-1)">'+t('pagePrev')+'</button><span class="muted" style="white-space:nowrap">'+t('pageOf',{page:page+1,pages:pages,total:total})+'</span><button type="button" class="btn-outline" style="flex:1" '+(page>=pages-1?'disabled ':'')+'onclick="'+fn+'(1)">'+t('pageNext')+'</button></div>';
+}
+/* تنقل صفحة اقتراحات الإيصال الجديد، دون تغيير المبلغ أو التاريخ أو الهاتف */
+function liveAmountPageMove(delta){liveAmountPage+=Number(delta)||0;liveRender();}
+/* تنقل صفحة اقتراحات قائمة الفواتير، دون تغيير خانة البحث */
+function invoiceAmountPageMove(delta){invoiceAmountPage+=Number(delta)||0;uiRenderAll();}
+/* ضغط اقتراح مبلغ في قائمة الفواتير: يظهر تلك الفاتورة وحدها في القائمة برقمها، ويلغي تصفية الشهر حتى لا تخفيها */
+function invoiceAmountPick(invoiceId){
+  document.getElementById('invSearch').value=invoiceId;
+  document.getElementById('invMonth').value='';
+  invoiceAmountKey='';invoiceAmountPage=0;
+  uiRenderAll();
+}
+/* زر اقتراح مبلغ في قائمة الفواتير بنفس تصميم زر اقتراح الإيصال، مع رقم الفاتورة للتمييز */
+function invoiceAmountButton(inv,label){return '<button type="button" class="btn-outline live-cand" data-invoice-id="'+utilEsc(inv.id)+'" onclick="invoiceAmountPick(this.dataset.invoiceId)">'+label+'</button>';}
 /* توحيد الاسم للمقارنة: حروف صغيرة ومسافات واحدة وبلا همزات أو تشكيل، حتى يطابق ما يكتبه المستخدم اسم الفاتورة */
 const utilNormCache=new Map();
 function utilNormName(v){const raw=String(v||'');let out=utilNormCache.get(raw);if(out!==undefined)return out;out=raw.toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[^a-z0-9\u0600-\u06FF]+/g,' ').trim().replace(/\s+/g,' ');if(utilNormCache.size>8000)utilNormCache.clear();utilNormCache.set(raw,out);return out;}
@@ -1293,14 +1365,18 @@ function liveRender(){
     else htmlOut+='<p class="muted">'+utilEsc(t('phoneNotRegistered',{phone:pc}))+'</p>';
   }
   if(amt>0){
+    const amountKey=amt+'|'+receiptDate+'|'+pp;
+    if(amountKey!==liveAmountKey){liveAmountKey=amountKey;liveAmountPage=0;}
     const best=invoicesBest(amt,receiptDate,pp);
-    if(best.length)htmlOut+='<p class="muted">'+t('proposalsByAmount')+'</p>'+best.map(b=>liveCandidateButton(b.inv,candidateLabel({phone_cleaned:(pp&&b.inv.pharmacy_name===pp)?pc:''},b.inv)+' • '+t('liveGap',{diff:Number(b.diff.toFixed(2)).toLocaleString('fr-FR')}))).join('');
-    else htmlOut+='<p class="muted">'+t('noProposalBefore')+'</p>';
-  }else if(cont){
+    if(best.length){
+      const pageData=amountPageSlice(best,liveAmountPage);liveAmountPage=pageData.page;
+      htmlOut+='<p class="muted">'+t('proposalsByAmount')+'</p>'+pageData.pageItems.map(b=>liveCandidateButton(b.inv,candidateLabel({phone_cleaned:(pp&&b.inv.pharmacy_name===pp)?pc:''},b.inv)+' • '+t('liveGap',{diff:Number(b.diff.toFixed(2)).toLocaleString('fr-FR')})+(b.far?' • '+t('farExact'):''))).join('')+amountPaginationHtml('live',pageData.page,pageData.pages,pageData.total);
+    }else htmlOut+='<p class="muted">'+t('noProposalBefore')+'</p>';
+  }else if(cont){liveAmountKey='';liveAmountPage=0;
     const open=DB.invoices.filter(i=>!i.paid&&i.pharmacy_name===cont.pharmacy_name).slice(0,5);
     if(open.length)htmlOut+='<p class="muted">'+t('openInvoicesPharmacy')+'</p>'+open.map(i=>liveCandidateButton(i,candidateLabel({phone_cleaned:pc},i))).join('');
     else htmlOut+='<p class="muted">'+t('noOpenPharmacy')+'</p>';
-  }
+  }else{liveAmountKey='';liveAmountPage=0;}
   lb.innerHTML=htmlOut;
   if(focusedCandId&&lb.querySelectorAll){const btns=lb.querySelectorAll('.live-cand');for(const b of btns){if(b.dataset.invoiceId===focusedCandId){b.focus();break;}}}
   if(nameBox){
@@ -1389,6 +1465,17 @@ function uiRenderAll(){
   if(activeView==='view-invoices'){
     const q=(document.getElementById('invSearch').value||'').trim().toLowerCase();
     const mo=document.getElementById('invMonth').value||'';
+    const amountBox=document.getElementById('invoiceAmountBox');
+    const amountQuery=utilAmountQuery(q);
+    if(amountBox&&amountQuery>0){
+      const amountKey=amountQuery+'|'+utilToday();
+      if(amountKey!==invoiceAmountKey){invoiceAmountKey=amountKey;invoiceAmountPage=0;}
+      const suggestions=invoicesAmountSuggestions(amountQuery,utilToday(),'',AMOUNT_SUGGESTION_LIMIT);
+      if(suggestions.length){
+        const pageData=amountPageSlice(suggestions,invoiceAmountPage);invoiceAmountPage=pageData.page;
+        amountBox.innerHTML='<p class="muted">'+t('invoiceProposalsByAmount')+'</p>'+pageData.pageItems.map(b=>invoiceAmountButton(b.inv,candidateLabel({phone_cleaned:''},b.inv)+' • '+utilEsc(b.inv.id)+' • '+t('liveGap',{diff:Number(b.diff.toFixed(2)).toLocaleString('fr-FR')})+(b.far?' • '+t('farExact'):''))).join('')+amountPaginationHtml('invoices',pageData.page,pageData.pages,pageData.total);
+      }else amountBox.innerHTML='<p class="muted">'+t('noInvoiceProposalAmount')+'</p>';
+    }else if(amountBox){invoiceAmountKey='';invoiceAmountPage=0;amountBox.innerHTML='';}
     let invs=DB.invoices;
     if(q)invs=invs.filter(i=>utilLower(i.pharmacy_name).includes(q)||utilLower(i.id).includes(q)||String(i.amount).includes(q));
     if(mo)invs=invs.filter(i=>String(i.date||'').startsWith(mo));
