@@ -71,16 +71,44 @@ html[dir="rtl"] #contactsCancelEditBtn{margin-left:0;margin-right:8px}
 header h1{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 details pre{text-align:start}
 @media(max-width:640px){html[dir="rtl"] table td{text-align:left}html[dir="rtl"] table td:before{text-align:right}html[dir="rtl"] table td.actions{text-align:right}}
+
+/* العنوان وشارة المزامنة الصغيرة تحته: مخفية حتى لمس العنوان أو مروره أو تركيزه */
+.title-wrap{flex:1 1 170px;min-width:0;position:relative}
+.title-wrap h1{flex:none}
+#syncLine{position:absolute;top:calc(100% + 3px);inset-inline-start:0;z-index:11;display:flex;gap:4px;align-items:center;background:#fff;border:1px solid #e5e0d5;border-radius:999px;padding:2px;box-shadow:0 4px 14px rgba(0,0,0,.12);opacity:0;visibility:hidden;transform:translateY(-3px);transition:opacity .25s ease,transform .25s ease,visibility .25s;pointer-events:none}
+header.sync-visible #syncLine{opacity:1;visibility:visible;transform:none}
+#syncLine .badge{font-size:10px;padding:2px 6px;line-height:1.35}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #0f6b4a;outline-offset:1px}
+.amount-page-btn:focus{outline:3px solid #0f6b4a;outline-offset:1px;background:#eef7f2;border-color:#0f6b4a}
+.list-tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.list-tools button{flex:1}
+#printArea{display:none}
+@media print{
+  @page{size:A4;margin:14mm}
+  body>*{display:none!important}
+  #printArea{display:block!important;color:#111;background:#fff}
+  .print-doc{font-family:Arial,sans-serif}
+  .print-doc h1{text-align:center;color:#0b4d33;font-size:22px;margin:0 0 4px}
+  .print-doc h2{text-align:center;color:#0f6b4a;font-size:17px;margin:0 0 4px}
+  .print-doc .print-sub{text-align:center;color:#555;font-size:12px;margin:0 0 8px}
+  .print-doc hr{border:0;border-top:2px solid #0f6b4a;margin:8px 0 12px}
+  .print-doc table{display:table;width:100%;border-collapse:collapse;font-size:12px}
+  .print-doc thead{display:table-header-group}
+  .print-doc tr{display:table-row;break-inside:avoid;border:0;margin:0}
+  .print-doc th,.print-doc td{display:table-cell;border:1px solid #cfd8d2;padding:6px;text-align:start;vertical-align:top}
+  .print-doc th{background:#eef7f2;color:#0b4d33}
+  .print-doc tbody tr:nth-child(even) td{background:#f7faf8}
+  .print-doc td:before{content:none!important}
+  .print-total{font-weight:700;color:#0b4d33;margin-top:12px;font-size:14px}
+}
 </style>
 </head>
 <body dir="ltr">
 <noscript><div class="card">Activez JavaScript pour utiliser ce site. / فعّل JavaScript لاستعمال هذا الموقع.</div></noscript>
 <div id="oldBrowser" class="card" style="display:none">Navigateur trop ancien. Mettez à jour Chrome, Edge, Firefox ou Safari, puis rouvrez le site. / المتصفح قديم جدا. حدّث Chrome أو Edge أو Firefox أو Safari ثم أعد فتح الموقع.</div>
-<header>
+<header id="appHeader">
 <button class="btn-outline" onclick="uiToggleSidebar()">☰</button>
-<h1 id="appTitle" onclick="uiTitleTap()">ERP Pharma - Règlements</h1>
-<span id="dbBadge" class="badge off" data-i18n="local">Local</span>
-<span id="syncBadge" class="badge sync" style="display:none" data-i18n="syncShort">Synchro</span>
+<div class="title-wrap"><h1 id="appTitle" tabindex="0" onclick="uiTitleTap()" onmouseenter="uiSyncLineShow(3500)" onfocus="uiSyncLineShow(3500)">ERP Pharma - Règlements</h1><div id="syncLine" aria-live="polite"><span id="dbBadge" class="badge off" data-i18n="local">Local</span> <span id="syncBadge" class="badge sync" style="display:none" data-i18n="syncShort">Synchro</span></div></div>
 <span style="flex:1"></span>
 <button class="btn-outline" onclick="uiShowView('receipt')" data-i18n="newReceipt">Nouveau reçu</button>
 </header>
@@ -94,46 +122,46 @@ details pre{text-align:start}
 <button class="side-link" data-view="invoices" onclick="uiShowView('invoices')" data-i18n="invoices">Factures</button>
 <button class="side-link" data-view="confirmed" onclick="uiShowView('confirmed')" data-i18n="confirmed">Validés</button>
 <button id="adminLink" class="side-link" data-view="settings" onclick="uiShowView('settings')" data-i18n="admin" style="display:none">Admin</button>
-<p class="muted"><span data-i18n="pharmacies">Pharmacies</span>: <b id="sideContacts">0</b> • <span data-i18n="invoices">Factures</span>: <b id="sideInvoices">0</b></p><p class="muted">Version FR10</p>
+<p class="muted"><span data-i18n="pharmacies">Pharmacies</span>: <b id="sideContacts">0</b> • <span data-i18n="invoices">Factures</span>: <b id="sideInvoices">0</b></p><p class="muted">Version FR11</p>
 </aside>
 <main>
-<section id="view-home" class="view active"><div class="card"><h2 data-i18n="home">Accueil</h2><p id="homeTodayBox" class="muted">—</p><div class="row buttons"><button class="btn" onclick="uiShowView('receipt')" data-i18n="newReceipt">Nouveau reçu</button><button class="btn-outline" onclick="uiShowView('contacts')" data-i18n="pharmacies">Pharmacies</button></div></div>
+<section id="view-home" class="view active"><div class="card"><h2 data-i18n="home">Accueil</h2><p id="homeTodayBox" class="muted">—</p><div class="row buttons"><button class="btn" onclick="uiShowView('receipt')" data-i18n="newReceipt">Nouveau reçu</button><button class="btn-outline" onclick="uiShowView('contacts')" data-i18n="pharmacies">Pharmacies</button><button class="btn-outline" onclick="printList('confirmedToday')" data-i18n="exportPdfToday">PDF aujourd’hui</button></div></div>
 <div class="card"><p><span data-i18n="pharmacies">Pharmacies</span>: <b id="cContacts">0</b> • <span data-i18n="invoices">Factures</span>: <b id="cInvoices">0</b> • <span data-i18n="confirmed">Validés</span>: <b id="cConfirmed">0</b> • <span id="cInvoicesOpen"></span></p><p class="muted" data-i18n="homeNote">Travail local d’abord. La synchro envoie et reçoit sans effacer le local. Une facture fermée reste fermée.</p></div></section>
 
 <section id="view-receipt" class="view"><div class="card"><h2 data-i18n="newReceipt">Nouveau reçu</h2>
-<div class="row"><div><label data-i18n="date">Date</label><input id="rDate" type="date" tabindex="1"></div><div><label data-i18n="amountMru">Montant MRU</label><input id="rAmount" class="ltr-input" type="number" inputmode="numeric" placeholder="Montant" data-i18n-ph="amount" tabindex="2"></div></div>
+<div class="row"><div><label data-i18n="date">Date</label><input id="rDate" type="date" tabindex="1"></div><div><label data-i18n="amountMru">Montant MRU</label><input id="rAmount" class="ltr-input" type="text" inputmode="decimal" autocomplete="off" placeholder="Montant" data-i18n-ph="amount" tabindex="2"></div></div>
 <div style="margin-top:10px"><label data-i18n="phoneOptional">Téléphone (optionnel)</label><input id="rPhone" class="ltr-input" type="tel" placeholder="Exemple: 36541234" data-i18n-ph="phoneExample" autocomplete="off" tabindex="3"><p id="cleanPreview" class="muted"></p><div id="liveBox"></div></div>
 <div><label data-i18n="pharmacyIfKnown">Pharmacie (si connue)</label><input id="rPharmacyName" dir="auto" placeholder="Nom comme sur les factures" data-i18n-ph="nameAsInvoices" autocomplete="off" tabindex="4"><div id="nameBox"></div></div>
 <label style="display:block;margin-top:6px"><input type="checkbox" id="rSaveNewPhone" checked style="width:auto"> <span data-i18n="saveNewPhoneAfter">Si le téléphone est nouveau, l’enregistrer au nom de la pharmacie après validation</span></label>
 <div class="row buttons" style="margin-top:10px"><button id="receiptSaveBtn" class="btn-green" onclick="receiptAdd(false)" tabindex="5" data-i18n="add">Ajouter</button><button class="btn-outline" onclick="receiptAdd(true)" tabindex="6" data-i18n="amountOnly">Montant seul</button><button id="receiptCancelEditBtn" class="btn-outline" style="display:none" onclick="receiptCancelEdit()" data-i18n="cancel">Annuler</button><button class="btn-outline" onclick="draftClear()" tabindex="7" data-i18n="clearDraft">Effacer brouillon</button></div>
-<p class="muted" data-i18n="receiptHelp">Entrée depuis Montant ou Téléphone va au nom de la pharmacie. Elle ne choisit pas la première proposition. Cliquez une proposition, ou écrivez une pharmacie des factures: la facture ouverte la plus proche en montant sera liée. Sinon: Non affecté. O / 1 = Valider, N / 0 = Rejeter, Échap = effacer le brouillon.</p></div>
-<div class="card"><h3 data-i18n="pendingReceipts">Reçus en attente</h3><div id="receiptsList"></div></div></section>
+<p class="muted" data-i18n="receiptHelp">Entrée depuis Montant ou Téléphone va au nom de la pharmacie. Elle ne choisit pas la première proposition. Cliquez une proposition, ou écrivez une pharmacie des factures: la facture ouverte la plus proche en montant sera liée. Sinon: Non affecté. Flèches ↑ ↓: propositions et pages. Tab: propositions puis Précédent/Suivant. Page ↑ ↓: changer de page. O / 1 = Valider, N / 0 = Rejeter, Échap = effacer le brouillon.</p></div>
+<div class="card"><h3 data-i18n="pendingReceipts">Reçus en attente</h3><div class="list-tools"><button class="btn-outline" onclick="printList('pending')" data-i18n="exportPdf">PDF / Imprimer</button></div><div id="receiptsList"></div></div></section>
 
 <section id="view-contacts" class="view"><div class="card"><h2 data-i18n="pharmacies">Pharmacies</h2>
 <div class="row"><div><label data-i18n="pharmacy">Pharmacie</label><input id="nPharmacy" dir="auto" placeholder="Pharmacie" data-i18n-ph="pharmacy"></div><div><label data-i18n="phone">Téléphone</label><input id="nPhone" class="ltr-input" placeholder="Téléphone" data-i18n-ph="phone"></div></div>
 <p id="nCleanPreview" class="muted"></p><button id="contactsSaveBtn" class="btn" onclick="contactsAdd()" data-i18n="addPharmacy">Ajouter pharmacie</button><button id="contactsCancelEditBtn" class="btn-outline" style="display:none;margin-left:8px" onclick="contactsCancelEdit()" data-i18n="cancel">Annuler</button>
-<div style="margin-top:12px"><input id="contactsSearch" dir="auto" placeholder="Recherche nom ou téléphone" data-i18n-ph="searchNamePhone" oninput="uiRenderSoon()"></div>
+<div style="margin-top:12px"><input id="contactsSearch" dir="auto" autocomplete="off" placeholder="Recherche nom ou téléphone" data-i18n-ph="searchNamePhone" oninput="uiRenderSoon()"></div>
 <div style="margin-top:12px"><label data-i18n="importCsv">Import CSV: Pharmacie,Téléphone</label><input id="csvFile" type="file" accept=".csv"></div>
-<div id="contactsList" style="margin-top:12px"></div></div></section>
+<div class="list-tools"><button class="btn-outline" onclick="printList('contacts')" data-i18n="exportPdf">PDF / Imprimer</button></div><div id="contactsList" style="margin-top:12px"></div></div></section>
 
 <section id="view-invoices" class="view"><div class="card"><h2 data-i18n="invoices">Factures</h2>
 <div class="row"><div><label data-i18n="invoiceNumber">N° facture</label><input id="invIdInput" class="ltr-input" placeholder="N° facture" data-i18n-ph="invoiceNumber"></div><div><label data-i18n="pharmacy">Pharmacie</label><input id="invPharmacyInput" dir="auto" placeholder="Pharmacie" data-i18n-ph="pharmacy"></div></div>
-<div class="row" style="margin-top:8px"><div><label data-i18n="amountMru">Montant MRU</label><input id="invAmountInput" class="ltr-input" type="number" inputmode="numeric" placeholder="Montant" data-i18n-ph="amount"></div><div><label data-i18n="date">Date</label><input id="invDateInput" type="date"></div></div>
+<div class="row" style="margin-top:8px"><div><label data-i18n="amountMru">Montant MRU</label><input id="invAmountInput" class="ltr-input" type="text" inputmode="decimal" autocomplete="off" placeholder="Montant" data-i18n-ph="amount"></div><div><label data-i18n="date">Date</label><input id="invDateInput" type="date"></div></div>
 <div class="row" style="margin-top:8px"><div><label data-i18n="status">Statut</label><select id="invPaidInput"><option value="0" data-i18n="open">Ouverte</option><option value="1" data-i18n="closed">Fermée</option></select></div><div style="display:flex;align-items:flex-end;gap:8px"><button id="invoicesSaveBtn" class="btn" onclick="invoicesSave()" data-i18n="addInvoice">Ajouter facture</button><button id="invoicesCancelEditBtn" class="btn-outline" style="display:none" onclick="invoicesCancelEdit()" data-i18n="cancel">Annuler</button></div></div>
 <div style="margin-top:14px"><label data-i18n="importExcel">Import Excel: N° | Pharmacie | Montant | Date</label><input id="xlsxFile" type="file" accept=".xlsx,.xls,.csv"></div>
-<div style="margin-top:10px" class="row"><div><input id="invSearch" dir="auto" placeholder="Recherche nom, N° ou montant" data-i18n-ph="searchNameNumberAmount" oninput="uiRenderSoon()"></div><div><input id="invMonth" type="month" oninput="uiRenderSoon()"></div></div><div id="invoiceAmountBox"></div>
-<div class="row buttons" style="margin-top:10px"><button class="btn-outline" onclick="invoicesExportMonth()" data-i18n="exportMonth">Exporter le mois (CSV)</button><button class="btn-outline" onclick="invoicesClearMonth()" data-i18n="clearMonthFilter">Effacer filtre mois</button></div>
+<div style="margin-top:10px" class="row"><div><input id="invSearch" dir="auto" tabindex="3" autocomplete="off" placeholder="Recherche nom, N° ou montant" data-i18n-ph="searchNameNumberAmount" oninput="uiRenderSoon()"></div><div><input id="invMonth" type="month" oninput="uiRenderSoon()"></div></div><div id="invoiceAmountBox"></div>
+<div class="row buttons" style="margin-top:10px"><button class="btn-outline" onclick="invoicesExportMonth()" data-i18n="exportMonth">Exporter le mois (CSV)</button><button class="btn-outline" onclick="invoicesClearMonth()" data-i18n="clearMonthFilter">Effacer filtre mois</button><button class="btn-outline" onclick="printList('invoices')" data-i18n="exportPdf">PDF / Imprimer</button></div>
 <div id="invoicesList" style="margin-top:12px"></div></div></section>
 
 <section id="view-confirmed" class="view"><div class="card"><h2 data-i18n="confirmed">Validés</h2>
-<div class="row"><div><label data-i18n="date">Date</label><input id="confDate" type="date"></div><div><label data-i18n="amountMru">Montant MRU</label><input id="confAmount" class="ltr-input" type="number" inputmode="numeric" placeholder="Montant" data-i18n-ph="amount"></div></div>
+<div class="row"><div><label data-i18n="date">Date</label><input id="confDate" type="date"></div><div><label data-i18n="amountMru">Montant MRU</label><input id="confAmount" class="ltr-input" type="text" inputmode="decimal" autocomplete="off" placeholder="Montant" data-i18n-ph="amount"></div></div>
 <div class="row" style="margin-top:8px"><div><label data-i18n="pharmacy">Pharmacie</label><input id="confPharmacy" dir="auto" placeholder="Pharmacie" data-i18n-ph="pharmacy"></div><div><label data-i18n="phoneOptional">Téléphone (optionnel)</label><input id="confPhone" class="ltr-input" type="tel" placeholder="Téléphone" data-i18n-ph="phone"></div></div>
 <div style="margin-top:8px"><label data-i18n="invoiceNumberOptional">N° facture (optionnel)</label><input id="confInvoiceId" class="ltr-input" placeholder="Si vous le connaissez" data-i18n-ph="ifYouKnowIt"></div>
 <label style="display:block;margin-top:8px"><input type="checkbox" id="confSaveNewInvoice" checked style="width:auto"> <span data-i18n="saveNewInvoiceClosed">Si le N° de facture est nouveau, l’ajouter comme facture fermée</span></label>
 <label style="display:block;margin-top:6px"><input type="checkbox" id="confSaveNewPhone" checked style="width:auto"> <span data-i18n="saveNewPhone">Si le téléphone est nouveau, l’enregistrer au nom de la pharmacie</span></label>
 <div class="row buttons" style="margin-top:10px"><button id="confirmedSaveBtn" class="btn" onclick="confirmedSave()" data-i18n="addConfirmed">Ajouter validé</button><button id="confirmedCancelEditBtn" class="btn-outline" style="display:none" onclick="confirmedCancelEdit()" data-i18n="cancel">Annuler</button></div>
-<div style="margin-top:12px"><input id="confSearch" dir="auto" placeholder="Recherche nom, téléphone, facture ou montant" data-i18n-ph="searchNamePhoneInvoiceAmount" oninput="uiRenderSoon()"></div>
-<div id="confirmedList" style="margin-top:12px"></div></div></section>
+<div style="margin-top:12px"><input id="confSearch" dir="auto" autocomplete="off" placeholder="Recherche nom, téléphone, facture ou montant" data-i18n-ph="searchNamePhoneInvoiceAmount" oninput="uiRenderSoon()"></div>
+<div class="list-tools"><button class="btn-outline" onclick="printList('confirmed')" data-i18n="exportPdf">PDF / Imprimer</button><button class="btn-outline" onclick="printList('confirmedToday')" data-i18n="exportPdfToday">PDF aujourd’hui</button></div><div id="confirmedList" style="margin-top:12px"></div></div></section>
 
 <section id="view-settings" class="view"><div class="card" id="adminLockCard"><h2 data-i18n="admin">Admin</h2><p class="muted" data-i18n="adminEnterCode">Entrez le code admin.</p><input id="adminPinInput" class="ltr-input" type="password" inputmode="numeric" placeholder="Code admin" data-i18n-ph="adminCode"><button class="btn" onclick="adminUnlock()" style="margin-top:8px" data-i18n="openAdmin">Ouvrir admin</button></div>
 <div class="card" id="adminPanel" style="display:none"><h2 data-i18n="githubSync">Synchro GitHub</h2>
@@ -166,7 +194,7 @@ details pre{text-align:start}
 <p id="adminInvPreview" class="muted" style="margin-top:10px">—</p>
 </div></div></section>
 </main>
-<div id="toast"></div>
+<div id="toast"></div><div id="printArea"></div>
 <script>/* فحص توافق بسيط: إن غاب fetch أو التخزين أظهرنا تنبيها بدل صفحة صامتة */(function(){var ok=true;try{ok=!!(window.fetch&&window.Promise&&window.localStorage&&window.Map&&window.Set);}catch(e){ok=false;}if(!ok){var el=document.getElementById('oldBrowser');if(el)el.style.display='block';}})();</script>
 <script>
 /* =================================================================
@@ -184,10 +212,10 @@ local:"Local",syncShort:"Synchro",newReceipt:"Nouveau reçu",menu:"Menu",home:"A
 homeNote:"Travail local d’abord. La synchro envoie et reçoit sans effacer le local. Une facture fermée reste fermée.",
 date:"Date",amountMru:"Montant MRU",amount:"Montant",phoneOptional:"Téléphone (optionnel)",phoneExample:"Exemple: 36541234",pharmacyIfKnown:"Pharmacie (si connue)",nameAsInvoices:"Nom comme sur les factures",
 saveNewPhoneAfter:"Si le téléphone est nouveau, l’enregistrer au nom de la pharmacie après validation",add:"Ajouter",amountOnly:"Montant seul",cancel:"Annuler",clearDraft:"Effacer brouillon",
-receiptHelp:"Entrée depuis Montant ou Téléphone va au nom de la pharmacie. Elle ne choisit pas la première proposition. Cliquez une proposition, ou écrivez une pharmacie des factures: la facture ouverte la plus proche en montant sera liée. Sinon: Non affecté. O / 1 = Valider, N / 0 = Rejeter, Échap = effacer le brouillon.",
+receiptHelp:"Entrée depuis Montant ou Téléphone va au nom de la pharmacie. Elle ne choisit pas la première proposition. Cliquez une proposition, ou écrivez une pharmacie des factures: la facture ouverte la plus proche en montant sera liée. Sinon: Non affecté. Flèches ↑ ↓: propositions et pages. Tab: propositions puis Précédent/Suivant. Page ↑ ↓: changer de page. O / 1 = Valider, N / 0 = Rejeter, Échap = effacer le brouillon.",
 pendingReceipts:"Reçus en attente",pharmacy:"Pharmacie",phone:"Téléphone",addPharmacy:"Ajouter pharmacie",searchNamePhone:"Recherche nom ou téléphone",importCsv:"Import CSV: Pharmacie,Téléphone",
 invoiceNumber:"N° facture",addInvoice:"Ajouter facture",status:"Statut",open:"Ouverte",closed:"Fermée",importExcel:"Import Excel: N° | Pharmacie | Montant | Date",
-searchNameNumberAmount:"Recherche nom, N° ou montant",exportMonth:"Exporter le mois (CSV)",clearMonthFilter:"Effacer filtre mois",
+searchNameNumberAmount:"Recherche nom, N° ou montant",exportMonth:"Exporter le mois (CSV)",clearMonthFilter:"Effacer filtre mois",exportPdf:"PDF / Imprimer",exportPdfToday:"PDF aujourd’hui",pdfCount:"Nombre: {n}",pdfTotal:"Total: {total} MRU",pdfOpenTotal:"Total ouvert: {total} MRU",pdfFilter:"Filtre: {filter}",pdfNoRows:"Aucune ligne à imprimer.",explanation:"Explication",
 invoiceNumberOptional:"N° facture (optionnel)",ifYouKnowIt:"Si vous le connaissez",saveNewInvoiceClosed:"Si le N° de facture est nouveau, l’ajouter comme facture fermée",
 saveNewPhone:"Si le téléphone est nouveau, l’enregistrer au nom de la pharmacie",addConfirmed:"Ajouter validé",searchNamePhoneInvoiceAmount:"Recherche nom, téléphone, facture ou montant",
 adminEnterCode:"Entrez le code admin.",adminCode:"Code admin",openAdmin:"Ouvrir admin",githubSync:"Synchro GitHub",statusLabel:"Statut:",repoLabel:"Dépôt:",
@@ -255,10 +283,10 @@ local:"محلي",syncShort:"مزامنة",newReceipt:"إيصال جديد",menu:
 homeNote:"العمل محلي أولا. المزامنة ترسل وتستقبل دون مسح المحلي. الفاتورة المغلقة تبقى مغلقة.",
 date:"التاريخ",amountMru:"المبلغ (MRU)",amount:"المبلغ",phoneOptional:"الهاتف (اختياري)",phoneExample:"مثال: 36541234",pharmacyIfKnown:"الصيدلية (إن عرفتها)",nameAsInvoices:"الاسم كما في الفواتير",
 saveNewPhoneAfter:"إن كان الهاتف جديدا، احفظه باسم الصيدلية بعد التأكيد",add:"إضافة",amountOnly:"بالمبلغ فقط",cancel:"إلغاء",clearDraft:"مسح المسودة",
-receiptHelp:"Enter من خانة المبلغ أو الهاتف ينقلك إلى اسم الصيدلية، ولا يختار أول اقتراح. اضغط اقتراحا، أو اكتب صيدلية من الفواتير: تربط أقرب فاتورة مفتوحة من حيث المبلغ. وإلا: غير مخصص. O / 1 = تأكيد، N / 0 = رفض، Esc = مسح المسودة.",
+receiptHelp:"Enter من خانة المبلغ أو الهاتف ينقلك إلى اسم الصيدلية، ولا يختار أول اقتراح. اضغط اقتراحا، أو اكتب صيدلية من الفواتير: تربط أقرب فاتورة مفتوحة من حيث المبلغ. وإلا: غير مخصص. الأسهم ↑ ↓ للاقتراحات والصفحات، وTab للاقتراحات ثم السابق/التالي، وPageUp/PageDown لتبديل الصفحة. O / 1 = تأكيد، N / 0 = رفض، Esc = مسح المسودة.",
 pendingReceipts:"الإيصالات المعلقة",pharmacy:"الصيدلية",phone:"الهاتف",addPharmacy:"إضافة صيدلية",searchNamePhone:"بحث بالاسم أو الهاتف",importCsv:"استيراد CSV: الصيدلية،الهاتف",
 invoiceNumber:"رقم الفاتورة",addInvoice:"إضافة فاتورة",status:"الحالة",open:"مفتوحة",closed:"مغلقة",importExcel:"استيراد Excel: الرقم | الصيدلية | المبلغ | التاريخ",
-searchNameNumberAmount:"بحث بالاسم أو الرقم أو المبلغ",exportMonth:"تصدير الشهر (CSV)",clearMonthFilter:"مسح فلتر الشهر",
+searchNameNumberAmount:"بحث بالاسم أو الرقم أو المبلغ",exportMonth:"تصدير الشهر (CSV)",clearMonthFilter:"مسح فلتر الشهر",exportPdf:"PDF / طباعة",exportPdfToday:"PDF اليوم",pdfCount:"العدد: {n}",pdfTotal:"المجموع: {total} MRU",pdfOpenTotal:"مجموع المفتوحة: {total} MRU",pdfFilter:"التصفية: {filter}",pdfNoRows:"لا سطر للطباعة.",explanation:"الشرح",
 invoiceNumberOptional:"رقم الفاتورة (اختياري)",ifYouKnowIt:"إن كنت تعرفه",saveNewInvoiceClosed:"إن كان رقم الفاتورة جديدا، أضفه فاتورة مغلقة",
 saveNewPhone:"إن كان الهاتف جديدا، احفظه باسم الصيدلية",addConfirmed:"إضافة مؤكد",searchNamePhoneInvoiceAmount:"بحث بالاسم أو الهاتف أو الفاتورة أو المبلغ",
 adminEnterCode:"أدخل رمز الإدارة.",adminCode:"رمز الإدارة",openAdmin:"فتح الإدارة",githubSync:"مزامنة GitHub",statusLabel:"الحالة:",repoLabel:"المستودع:",
@@ -720,7 +748,7 @@ async function syncFetchRemote(force){
 }
 /* شارة المزامنة نفسها تخبر المستخدم هل رفع تعديله انتهى، حتى يعرف متى يحدث الجهاز الآخر يدويا */
 let syncBadgeKey='syncShort';
-function syncBadgeUpdate(key){syncBadgeKey=key;try{const b=document.getElementById('syncBadge');if(b&&ghState.connected){b.style.display='inline-block';b.textContent=t(key);}}catch(e){}}
+function syncBadgeUpdate(key){syncBadgeKey=key;try{const b=document.getElementById('syncBadge');if(b&&ghState.connected){b.style.display='inline-block';b.textContent=t(key);}if(key==='syncFailed')uiSyncLineShow(6000);}catch(e){}}
 /* رفع الأجزاء المتغيرة فقط: نجلب ما تغير أولا وندمجه، ثم نقارن بصمة كل جزء بآخر بصمة مزامنة،
    ونرفع المختلف وحده. وإن تعارض جزء مع جهاز آخر أعدنا الجلب والدمج والرفع بصمت حتى خمس مرات */
 async function syncPushInternal(){
@@ -954,6 +982,11 @@ function invoicesAmountSuggestions(amount,refDate,phonePharmacy,limit){
 function invoicesBest(amount,receiptDate,phonePharmacy){
   return invoicesAmountSuggestions(amount,receiptDate,phonePharmacy,AMOUNT_SUGGESTION_LIMIT);
 }
+/* قراءة مبلغ مكتوب بمسافات أو فاصلة عشرية، لأن خانة المبلغ نصية حتى لا يغيرها سهم النزول */
+function utilParseAmount(v){
+  const raw=String(v||'').trim().replace(/\s+/g,'').replace(',','.');
+  return /^\d+(\.\d+)?$/.test(raw)?Number(raw):0;
+}
 /* قراءة بحث الفواتير مبلغا إن كان رقما وحده، بمسافات أو فاصلة عشرية، وإلا فهو بحث اسم أو رقم */
 function utilAmountQuery(q){
   const raw=String(q||'').trim().replace(/\s+/g,'').replace(',','.');
@@ -969,7 +1002,7 @@ function amountPageSlice(items,page){
 function amountPaginationHtml(kind,page,pages,total){
   if(pages<=1)return '';
   const fn=(kind==='live'?'liveAmountPageMove':'invoiceAmountPageMove');
-  return '<div style="display:flex;gap:8px;align-items:center;margin:8px 0"><button type="button" class="btn-outline" style="flex:1" '+(page<=0?'disabled ':'')+'onclick="'+fn+'(-1)">'+t('pagePrev')+'</button><span class="muted" style="white-space:nowrap">'+t('pageOf',{page:page+1,pages:pages,total:total})+'</span><button type="button" class="btn-outline" style="flex:1" '+(page>=pages-1?'disabled ':'')+'onclick="'+fn+'(1)">'+t('pageNext')+'</button></div>';
+  return '<div style="display:flex;gap:8px;align-items:center;margin:8px 0"><button type="button" class="btn-outline amount-page-btn" tabindex="4" data-page-delta="-1" style="flex:1" '+(page<=0?'disabled ':'')+'onclick="'+fn+'(-1)">'+t('pagePrev')+'</button><span class="muted" style="white-space:nowrap">'+t('pageOf',{page:page+1,pages:pages,total:total})+'</span><button type="button" class="btn-outline amount-page-btn" tabindex="4" data-page-delta="1" style="flex:1" '+(page>=pages-1?'disabled ':'')+'onclick="'+fn+'(1)">'+t('pageNext')+'</button></div>';
 }
 /* تنقل صفحة اقتراحات الإيصال الجديد، دون تغيير المبلغ أو التاريخ أو الهاتف */
 function liveAmountPageMove(delta){liveAmountPage+=Number(delta)||0;liveRender();}
@@ -983,7 +1016,7 @@ function invoiceAmountPick(invoiceId){
   uiRenderAll();
 }
 /* زر اقتراح مبلغ في قائمة الفواتير بنفس تصميم زر اقتراح الإيصال، مع رقم الفاتورة للتمييز */
-function invoiceAmountButton(inv,label){return '<button type="button" class="btn-outline live-cand" data-invoice-id="'+utilEsc(inv.id)+'" onclick="invoiceAmountPick(this.dataset.invoiceId)">'+label+'</button>';}
+function invoiceAmountButton(inv,label){return '<button type="button" class="btn-outline live-cand" tabindex="4" data-invoice-id="'+utilEsc(inv.id)+'" onclick="invoiceAmountPick(this.dataset.invoiceId)">'+label+'</button>';}
 /* توحيد الاسم للمقارنة: حروف صغيرة ومسافات واحدة وبلا همزات أو تشكيل، حتى يطابق ما يكتبه المستخدم اسم الفاتورة */
 const utilNormCache=new Map();
 function utilNormName(v){const raw=String(v||'');let out=utilNormCache.get(raw);if(out!==undefined)return out;out=raw.toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[^a-z0-9\u0600-\u06FF]+/g,' ').trim().replace(/\s+/g,' ');if(utilNormCache.size>8000)utilNormCache.clear();utilNormCache.set(raw,out);return out;}
@@ -1038,7 +1071,7 @@ function invoicesClearMonth(){document.getElementById('invMonth').value='';uiRen
    بلا ربط، حتى يحذفه المستخدم أو يعدله إلى اسم صيدلية من صيدليات الفواتير */
 function receiptAdd(skipChoice){
   const date=document.getElementById('rDate').value||utilToday();
-  const amount=Number(document.getElementById('rAmount').value);
+  const amount=utilParseAmount(document.getElementById('rAmount').value);
   const phoneRaw=(document.getElementById('rPhone').value||'').trim();
   const typedRaw=(document.getElementById('rPharmacyName').value||'').trim();const typedName=(typedRaw===LEFT_NAME||typedRaw==='متروك'||typedRaw==='غير مخصص')?'':typedRaw;
   const saveNewPhone=document.getElementById('rSaveNewPhone').checked;
@@ -1198,7 +1231,7 @@ function invoicesCancelEdit(){
 function invoicesSave(){
   const id=(document.getElementById('invIdInput').value||'').trim();
   const pharmacy=(document.getElementById('invPharmacyInput').value||'').trim();
-  const amount=Number(document.getElementById('invAmountInput').value);
+  const amount=utilParseAmount(document.getElementById('invAmountInput').value);
   const date=document.getElementById('invDateInput').value;
   const paid=document.getElementById('invPaidInput').value==='1';
   if(!id||!pharmacy||!amount||amount<=0||!date){utilToast(t('enterInvoiceFields'));return;}
@@ -1259,7 +1292,7 @@ function confirmedCancelEdit(){
    وإن كان الهاتف جديدا حفظناه باسم الصيدلية إن فعل خياره */
 function confirmedSave(){
   const date=document.getElementById('confDate').value;
-  const amount=Number(document.getElementById('confAmount').value);
+  const amount=utilParseAmount(document.getElementById('confAmount').value);
   let pharmacy=(document.getElementById('confPharmacy').value||'').trim();if(pharmacy==='متروك'||pharmacy==='غير مخصص')pharmacy=LEFT_NAME;
   const phoneRaw=(document.getElementById('confPhone').value||'').trim();
   const invoiceRaw=(document.getElementById('confInvoiceId').value||'').trim();
@@ -1346,7 +1379,7 @@ function receiptPickName(name){
   draftSave();receiptAdd(false);
 }
 function liveRender(){
-  const amt=Number(document.getElementById('rAmount').value||0);
+  const amt=utilParseAmount(document.getElementById('rAmount').value);
   const ph=(document.getElementById('rPhone').value||'').trim();
   const receiptDate=document.getElementById('rDate').value||utilToday();
   const lb=document.getElementById('liveBox');if(!lb)return;
@@ -1354,6 +1387,7 @@ function liveRender(){
   const activeEl=document.activeElement;
   const focusedCandId=activeEl&&activeEl.classList&&activeEl.classList.contains('live-cand')?activeEl.dataset.invoiceId:'';
   const focusedName=activeEl&&activeEl.classList&&activeEl.classList.contains('live-name')?activeEl.dataset.pharmacyName:'';
+  const focusedPageDelta=activeEl&&activeEl.classList&&activeEl.classList.contains('amount-page-btn')?activeEl.dataset.pageDelta:'';
   let htmlOut='';
   const rDateVal=document.getElementById('rDate').value||'';
   if(rDateVal)htmlOut+='<p class="muted">'+t('receiptDate')+': <b>'+utilEsc(rDateVal)+'</b> ('+t('dateFormat')+')</p>';
@@ -1378,7 +1412,7 @@ function liveRender(){
     else htmlOut+='<p class="muted">'+t('noOpenPharmacy')+'</p>';
   }else{liveAmountKey='';liveAmountPage=0;}
   lb.innerHTML=htmlOut;
-  if(focusedCandId&&lb.querySelectorAll){const btns=lb.querySelectorAll('.live-cand');for(const b of btns){if(b.dataset.invoiceId===focusedCandId){b.focus();break;}}}
+  kbRestoreAmountFocus(lb,focusedPageDelta,focusedCandId);
   if(nameBox){
     const typedRaw=(document.getElementById('rPharmacyName').value||'').trim();const typedName=(typedRaw===LEFT_NAME||typedRaw==='متروك'||typedRaw==='غير مخصص')?'':typedRaw;
     if(typedName){
@@ -1419,8 +1453,16 @@ function uiApplyLang(){
 function uiToggleLang(){uiLang=(uiLang==='ar'?'fr':'ar');try{localStorage.setItem('pharma_lang',uiLang);}catch(e){}uiApplyLang();uiRenderAll();}
 function uiShowView(name){uiHideAdminLink();document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));const el=document.getElementById('view-'+name);if(el)el.classList.add('active');document.querySelectorAll('.side-link').forEach(b=>b.classList.toggle('active',b.dataset.view===name));uiCloseSidebar();window.scrollTo({top:0});try{localStorage.setItem('pharma_last_view',name);}catch(e){}uiRenderAll();if(name==='receipt'){setTimeout(()=>{const a=document.getElementById('rAmount');if(a)a.focus();},80);}if(name==='settings'){adminLock();}}
 let uiTapCount=0,uiTapTimer=null;
-/* خمس ضغطات متتالية على العنوان تظهر زر الإدارة في القائمة، ولا تفتح الإدارة مباشرة */
-function uiTitleTap(){uiTapCount++;clearTimeout(uiTapTimer);uiTapTimer=setTimeout(()=>{uiTapCount=0;},1500);if(uiTapCount>=5){uiTapCount=0;uiRevealAdmin();}}
+let uiSyncLineTimer=null;
+/* إظهار شارة GitHub والمزامنة الصغيرة تحت العنوان مؤقتا، ثم إخفاؤها حتى لا تزحم العمل */
+function uiSyncLineShow(ms){
+  const h=document.getElementById('appHeader');if(!h)return;
+  h.classList.add('sync-visible');
+  clearTimeout(uiSyncLineTimer);
+  uiSyncLineTimer=setTimeout(()=>{h.classList.remove('sync-visible');},Number(ms)||3500);
+}
+/* لمس العنوان يظهر شارة المزامنة، وخمس ضغطات متتالية تظهر زر الإدارة في القائمة ولا تفتحها مباشرة */
+function uiTitleTap(){uiSyncLineShow(3500);uiTapCount++;clearTimeout(uiTapTimer);uiTapTimer=setTimeout(()=>{uiTapCount=0;},1500);if(uiTapCount>=5){uiTapCount=0;uiRevealAdmin();}}
 let uiFocusIndex=0;
 let uiRenderTimer=null;
 /* رسم مؤجل أجزاء من الثانية أثناء الكتابة، حتى يبقى البحث حيا ولا يعاد بناء القوائم مع كل حرف */
@@ -1466,6 +1508,9 @@ function uiRenderAll(){
     const q=(document.getElementById('invSearch').value||'').trim().toLowerCase();
     const mo=document.getElementById('invMonth').value||'';
     const amountBox=document.getElementById('invoiceAmountBox');
+    const amountActive=document.activeElement;
+    const amountPageDelta=amountActive&&amountBox&&amountBox.contains(amountActive)&&amountActive.classList&&amountActive.classList.contains('amount-page-btn')?amountActive.dataset.pageDelta:'';
+    const amountCandId=amountActive&&amountBox&&amountBox.contains(amountActive)&&amountActive.classList&&amountActive.classList.contains('live-cand')?amountActive.dataset.invoiceId:'';
     const amountQuery=utilAmountQuery(q);
     if(amountBox&&amountQuery>0){
       const amountKey=amountQuery+'|'+utilToday();
@@ -1476,6 +1521,7 @@ function uiRenderAll(){
         amountBox.innerHTML='<p class="muted">'+t('invoiceProposalsByAmount')+'</p>'+pageData.pageItems.map(b=>invoiceAmountButton(b.inv,candidateLabel({phone_cleaned:''},b.inv)+' • '+utilEsc(b.inv.id)+' • '+t('liveGap',{diff:Number(b.diff.toFixed(2)).toLocaleString('fr-FR')})+(b.far?' • '+t('farExact'):''))).join('')+amountPaginationHtml('invoices',pageData.page,pageData.pages,pageData.total);
       }else amountBox.innerHTML='<p class="muted">'+t('noInvoiceProposalAmount')+'</p>';
     }else if(amountBox){invoiceAmountKey='';invoiceAmountPage=0;amountBox.innerHTML='';}
+    kbRestoreAmountFocus(amountBox,amountPageDelta,amountCandId);
     let invs=DB.invoices;
     if(q)invs=invs.filter(i=>utilLower(i.pharmacy_name).includes(q)||utilLower(i.id).includes(q)||String(i.amount).includes(q));
     if(mo)invs=invs.filter(i=>String(i.date||'').startsWith(mo));
@@ -1631,9 +1677,128 @@ function adminDeleteInvoices(){
 function dataDownload(blob,filename){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>{try{URL.revokeObjectURL(url);}catch(e){}},4000);}
 function dataExport(){if(adminTempActivation)return;dataDownload(new Blob([JSON.stringify(DB)],{type:'application/json'}),'erp-pharma-backup-'+utilToday()+'.json');}
 function dataImportClick(){if(adminTempActivation)return;document.getElementById('importFile').click();}
+/* ---------- print_ : طباعة كل قائمة أو حفظها PDF من نافذة المتصفح ---------- */
+/* تنسيق مبلغ للطباعة بنفس فواصل الموقع */
+function printMoney(n){return Number(n||0).toLocaleString('fr-FR');}
+/* بيانات قائمة للطباعة بحسب بحثها وتصفيتها الحاليين، وكل السطور لا المعروض منها فقط حتى لا تنقص الطباعة */
+function printListData(kind){
+  if(kind==='pending'){
+    const rows=DB.receipts.map(r=>[r.date||'',uiPharmacyName(r.pharmacy_name),printMoney(r.amount)+' MRU',r.invoice_id||'',uiExplanation(r)]);
+    const total=DB.receipts.reduce((sum,r)=>sum+Number(r.amount||0),0);
+    return {title:t('pendingReceipts'),headers:[t('date'),t('pharmacy'),t('amount'),t('invoiceWord'),t('explanation')],rows:rows,total:t('pdfTotal',{total:printMoney(total)}),filter:''};
+  }
+  if(kind==='contacts'){
+    const q=(document.getElementById('contactsSearch').value||'').trim();
+    const ql=q.toLowerCase();
+    let contacts=DB.contacts.slice();
+    if(ql)contacts=contacts.filter(c=>utilLower(c.pharmacy_name).includes(ql)||String(c.phone_cleaned).includes(ql));
+    return {title:t('pharmacies'),headers:[t('pharmacy'),t('phone')],rows:contacts.map(c=>[uiPharmacyName(c.pharmacy_name),c.phone_cleaned||'']),total:'',filter:q};
+  }
+  if(kind==='invoices'){
+    const q=(document.getElementById('invSearch').value||'').trim();
+    const ql=q.toLowerCase();
+    const mo=document.getElementById('invMonth').value||'';
+    let invs=DB.invoices.slice();
+    if(ql)invs=invs.filter(i=>utilLower(i.pharmacy_name).includes(ql)||utilLower(i.id).includes(ql)||String(i.amount).includes(ql));
+    if(mo)invs=invs.filter(i=>String(i.date||'').startsWith(mo));
+    invs.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+    const total=invs.reduce((sum,i)=>sum+Number(i.amount||0),0);
+    const openTotal=invs.filter(i=>!i.paid).reduce((sum,i)=>sum+Number(i.amount||0),0);
+    return {title:t('invoices'),headers:[t('numberShort'),t('pharmacy'),t('amount'),t('date'),t('status')],rows:invs.map(i=>[i.id,uiPharmacyName(i.pharmacy_name),printMoney(i.amount),i.date||'',i.paid?t('closed'):t('open')]),total:t('pdfTotal',{total:printMoney(total)})+' • '+t('pdfOpenTotal',{total:printMoney(openTotal)}),filter:[q,mo].filter(Boolean).join(' • ')};
+  }
+  if(kind==='confirmed'||kind==='confirmedToday'){
+    const today=utilToday();
+    const q=kind==='confirmed'?(document.getElementById('confSearch').value||'').trim():'';
+    const ql=q.toLowerCase();
+    let confs=DB.confirmed.slice();
+    if(kind==='confirmedToday')confs=confs.filter(c=>{
+      if(c.confirmed_at){const d=new Date(c.confirmed_at);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')===today;}
+      return String(c.date||'').slice(0,10)===today;
+    });
+    if(ql)confs=confs.filter(c=>utilLower(c.pharmacy_name).includes(ql)||String(c.phone_cleaned||'').includes(ql)||utilLower(c.invoice_id).includes(ql)||String(c.amount).includes(ql));
+    const total=confs.reduce((sum,c)=>sum+Number(c.amount||0),0);
+    return {title:kind==='confirmedToday'?t('validatedToday'):t('confirmed'),headers:[t('date'),t('pharmacy'),t('amount'),t('phone'),t('invoiceWord')],rows:confs.map(c=>[c.date||'',uiPharmacyName(c.pharmacy_name,''),printMoney(c.amount),c.phone_cleaned||'',c.invoice_id||'']),total:t('pdfTotal',{total:printMoney(total)}),filter:kind==='confirmedToday'?today:q};
+  }
+  return null;
+}
+/* بناء جدول الطباعة بعنوان أخضر وصفوف متناوبة، ثم فتح طباعة المتصفح ليختار المستخدم الطابعة أو حفظ PDF */
+function printList(kind){
+  const data=printListData(kind);
+  if(!data||!data.rows.length){utilToast(t('pdfNoRows'));return;}
+  const area=document.getElementById('printArea');if(!area)return;
+  const sub=[utilToday(),t('pdfCount',{n:data.rows.length})];
+  if(data.filter)sub.push(t('pdfFilter',{filter:data.filter}));
+  area.innerHTML='<div class="print-doc"><h1>ERP Pharma - Règlements</h1><h2>'+utilEsc(data.title)+'</h2><p class="print-sub">'+utilEsc(sub.join(' • '))+'</p><hr><table><thead><tr>'+data.headers.map(h=>'<th>'+utilEsc(h)+'</th>').join('')+'</tr></thead><tbody>'+data.rows.map(r=>'<tr>'+r.map(c=>'<td>'+utilEsc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+(data.total?'<p class="print-total">'+utilEsc(data.total)+'</p>':'')+'</div>';
+  window.print();
+}
 /* ---------- kb_ : لوحة المفاتيح ---------- */
+/* إعادة التركيز بعد رسم الاقتراحات: لزر الصفحة نفسه إن بقي ممكنا، وإلا للجهة الأخرى أو أول اقتراح */
+function kbRestoreAmountFocus(box,pageDelta,candidateId){
+  if(!box||!box.querySelector)return;
+  if(candidateId){
+    const cand=box.querySelector('.live-cand[data-invoice-id="'+String(candidateId).replace(/"/g,'')+'"]');
+    if(cand){cand.focus();return;}
+  }
+  if(pageDelta){
+    let btn=box.querySelector('.amount-page-btn[data-page-delta="'+pageDelta+'"]:not(:disabled)');
+    if(!btn)btn=box.querySelector('.amount-page-btn:not(:disabled)');
+    if(btn){btn.focus();return;}
+    const first=box.querySelector('.live-cand');
+    if(first)first.focus();
+  }
+}
+/* أزرار الاقتراحات والصفحات في القسم الظاهر بترتيب ظهورها، للأسهم وHome وEnd */
+function kbSuggestionButtons(){
+  return Array.from(document.querySelectorAll('.view.active .live-cand, .view.active .live-name, .view.active .amount-page-btn:not(:disabled)'));
+}
+/* معرف القسم الظاهر لاختصارات البحث والطباعة والأسهم */
+function kbActiveViewId(){
+  const v=document.querySelector('.view.active');
+  return v?v.id:'view-home';
+}
+/* نقل التركيز لبحث القسم الظاهر أو مبلغ الإيصال، باختصار Ctrl+K أو شرطة مائلة */
+function kbFocusSearch(){
+  const map={'view-receipt':'rAmount','view-contacts':'contactsSearch','view-invoices':'invSearch','view-confirmed':'confSearch','view-home':'rAmount'};
+  const id=map[kbActiveViewId()];
+  if(kbActiveViewId()==='view-home')uiShowView('receipt');
+  const el=id&&document.getElementById(id);
+  if(el){el.focus();if(el.select)el.select();}
+}
+/* طباعة قائمة القسم الظاهر باختصار Ctrl+P، والرئيسية تطبع مؤكدات اليوم */
+function kbPrintActive(){
+  const map={'view-receipt':'pending','view-contacts':'contacts','view-invoices':'invoices','view-confirmed':'confirmed','view-home':'confirmedToday'};
+  const kind=map[kbActiveViewId()];
+  if(!kind)return false;
+  printList(kind);
+  return true;
+}
+/* تبديل صفحة الاقتراحات بـ PageDown وPageUp، وبقاء التركيز في خانة الكتابة إن كان فيها */
+function kbPageMove(delta){
+  const btn=document.querySelector('.view.active .amount-page-btn[data-page-delta="'+delta+'"]:not(:disabled)');
+  if(!btn)return false;
+  const active=document.activeElement;
+  btn.click();
+  if(active&&active.tagName==='INPUT')active.focus();
+  return true;
+}
+/* سهم النزول والصعود في خانتي مبلغ الفاتورة والمؤكدة ينقل للخانة المجاورة ولا يغير المبلغ */
+function kbNeighborField(delta){
+  const view=document.querySelector('.view.active');if(!view)return;
+  const els=Array.from(view.querySelectorAll('input,select,button')).filter(el=>!el.disabled&&el.offsetParent!==null);
+  const idx=els.indexOf(document.activeElement);
+  const next=els[idx+delta];
+  if(next)next.focus();
+}
 function kbInit(){document.addEventListener('keydown',function(e){
   const tag=(document.activeElement&&document.activeElement.tagName)||'';
+  const activeEl=document.activeElement;
+  if((e.ctrlKey||e.metaKey)&&(e.key==='k'||e.key==='K')){e.preventDefault();kbFocusSearch();return;}
+  if((e.ctrlKey||e.metaKey)&&(e.key==='p'||e.key==='P')){if(kbPrintActive())e.preventDefault();return;}
+  if(e.key==='/'&&tag!=='INPUT'&&tag!=='TEXTAREA'&&tag!=='SELECT'){e.preventDefault();kbFocusSearch();return;}
+  if(activeEl&&activeEl.id==='appTitle'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();uiTitleTap();return;}
+  if(e.key==='Escape'&&activeEl&&['contactsSearch','invSearch','confSearch'].includes(activeEl.id)&&activeEl.value){e.preventDefault();activeEl.value='';if(activeEl.id==='invSearch'){invoiceAmountKey='';invoiceAmountPage=0;}uiRenderAll();activeEl.focus();return;}
+  if(e.key==='PageDown'||e.key==='PageUp'){if(kbPageMove(e.key==='PageDown'?1:-1)){e.preventDefault();return;}}
+  if((e.key==='Home'||e.key==='End')&&activeEl&&activeEl.classList&&(activeEl.classList.contains('live-cand')||activeEl.classList.contains('live-name')||activeEl.classList.contains('amount-page-btn'))){e.preventDefault();const btns=kbSuggestionButtons();const target=e.key==='Home'?btns[0]:btns[btns.length-1];if(target)target.focus();return;}
   if(e.key==='Enter'){
     const pinEl=document.getElementById('adminPinInput');
     if(pinEl&&document.activeElement===pinEl){e.preventDefault();adminUnlock();return;}
@@ -1641,7 +1806,7 @@ function kbInit(){document.addEventListener('keydown',function(e){
     /* Enter من المبلغ أو الهاتف لا يضيف ولا يربط بأول مرشح، بل ينقل لاسم الصيدلية ليكتبها المستخدم إن عرفها */
     if(document.activeElement===amtEl||document.activeElement===document.getElementById('rPhone')){
       e.preventDefault();
-      if(!Number(amtEl.value)){utilToast(t('enterAmount'));amtEl.focus();return;}
+      if(!utilParseAmount(amtEl.value)){utilToast(t('enterAmount'));amtEl.focus();return;}
       receiptFillNameFromPhone();draftSave();uiLiveSoon();
       const nameEl=document.getElementById('rPharmacyName');nameEl.focus();if(nameEl.select)nameEl.select();
       return;
@@ -1649,7 +1814,23 @@ function kbInit(){document.addEventListener('keydown',function(e){
     if(document.activeElement===document.getElementById('rPharmacyName')){e.preventDefault();receiptAdd(false);return;}
   }
   if(e.key==='Escape'){if(tag!=='INPUT'){draftClear();return;}if(document.activeElement===document.getElementById('rAmount')||document.activeElement===document.getElementById('rPhone')||document.activeElement===document.getElementById('rPharmacyName')){e.preventDefault();draftClear();}}
-  if(e.key==='ArrowDown'||e.key==='ArrowUp'){const active=document.activeElement;if(active&&active.classList&&(active.classList.contains('live-cand')||active.classList.contains('live-name'))){e.preventDefault();const btns=Array.from(document.querySelectorAll('.live-cand, .live-name'));const idx=btns.indexOf(active);const next=btns[idx+(e.key==='ArrowDown'?1:-1)];if(next)next.focus();return;}if(DB.receipts.length&&tag!=='INPUT'&&tag!=='BUTTON'){e.preventDefault();if(e.key==='ArrowDown')uiFocusIndex=Math.min(DB.receipts.length-1,uiFocusIndex+1);else uiFocusIndex=Math.max(0,uiFocusIndex-1);const el=document.querySelector('[data-receipt-idx="'+uiFocusIndex+'"]');if(el)el.scrollIntoView({block:'nearest'});}}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    const delta=e.key==='ArrowDown'?1:-1;
+    const active=document.activeElement;
+    const btns=kbSuggestionButtons();
+    if(active&&active.classList&&(active.classList.contains('live-cand')||active.classList.contains('live-name')||active.classList.contains('amount-page-btn'))){
+      e.preventDefault();
+      const idx=btns.indexOf(active);
+      const next=btns[idx+delta];
+      if(next){next.focus();return;}
+      if(delta<0){const input=document.getElementById(kbActiveViewId()==='view-invoices'?'invSearch':'rAmount');if(input)input.focus();}
+      else if(kbActiveViewId()==='view-receipt'){const name=document.getElementById('rPharmacyName');if(name)name.focus();}
+      return;
+    }
+    if(active&&['rAmount','rPhone','rPharmacyName','invSearch'].includes(active.id)&&btns.length){e.preventDefault();(delta>0?btns[0]:btns[btns.length-1]).focus();return;}
+    if(active&&['invAmountInput','confAmount'].includes(active.id)){e.preventDefault();kbNeighborField(delta);return;}
+    if(DB.receipts.length&&tag!=='INPUT'&&tag!=='BUTTON'){e.preventDefault();if(delta>0)uiFocusIndex=Math.min(DB.receipts.length-1,uiFocusIndex+1);else uiFocusIndex=Math.max(0,uiFocusIndex-1);const el=document.querySelector('[data-receipt-idx="'+uiFocusIndex+'"]');if(el)el.scrollIntoView({block:'nearest'});}
+  }
   if((e.key==='o'||e.key==='O'||e.key==='1')&&DB.receipts.length&&tag!=='INPUT'&&tag!=='BUTTON'){receiptConfirm(DB.receipts[uiFocusIndex]&&DB.receipts[uiFocusIndex].id||DB.receipts[0].id,true);}
   if((e.key==='n'||e.key==='N'||e.key==='0')&&DB.receipts.length&&tag!=='INPUT'&&tag!=='BUTTON'){receiptConfirm(DB.receipts[uiFocusIndex]&&DB.receipts[uiFocusIndex].id||DB.receipts[0].id,false);}
 });}
